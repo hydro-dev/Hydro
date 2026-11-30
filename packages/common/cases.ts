@@ -25,7 +25,7 @@ export async function readYamlCases(cfg: ProblemConfigFile = {}, checkFile = (s:
                     file: findFileSync(`@hydrooj/hydrojudge/vendor/testlib/checkers/${name}.cpp`, false),
                 };
             }
-            config.checker ||= checkFileWithLang(name, 'Cannot find checker {0}.');
+            config.checker ||= checkFileWithLang({ file: name, lang }, 'Cannot find checker {0}.');
         }
         if (cfg.interactor) config.interactor = checkFileWithLang(cfg.interactor, 'Cannot find interactor {0}.');
         if (cfg.manager) config.manager = checkFileWithLang(cfg.manager, 'Cannot find Manager {0}.');
