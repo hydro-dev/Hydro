@@ -101,7 +101,8 @@ export default connect((state: any) => ({
       editor.setModel(this.model);
     }
     if (editor && this.props.settings) {
-      editor.updateOptions(this.props.settings);
+      const { theme, ...settings } = this.props.settings;
+      editor.updateOptions(settings);
     }
     if (this.props.pendingCommand) {
       editor.focus();
