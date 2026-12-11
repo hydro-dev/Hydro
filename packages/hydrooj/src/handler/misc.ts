@@ -126,7 +126,10 @@ export class StorageHandler extends Handler {
         this.response.type = (target.endsWith('.out') || target.endsWith('.ans'))
             ? 'text/plain'
             : lookup(target) || 'application/octet-stream';
-        if (filename) this.response.disposition = `attachment; filename="${encodeRFC5987ValueChars(filename)}"`;
+        this.response.disposition = filename
+            ? `attachment; filename="${encodeRFC5987ValueChars(filename)}"`
+            : (/html|script|xml|svg/i.test(this.response.type) ? 'attachment' : '');
+        this.response.addHeader('X-Content-Type-Options', 'nosniff');
     }
 }
 

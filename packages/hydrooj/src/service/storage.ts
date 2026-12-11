@@ -1,4 +1,5 @@
-import { dirname, resolve } from 'path';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { basename, dirname, resolve } from 'path';
 import { PassThrough, Readable } from 'stream';
 import { URL } from 'url';
 import {
@@ -19,7 +20,7 @@ import Schema from 'schemastery';
 import { Context } from '../context';
 import { Logger } from '../logger';
 import { MaybeArray } from '../typeutils';
-import { md5, streamToBuffer } from '../utils';
+import { hmac, streamToBuffer } from '../utils';
 
 const logger = new Logger('storage');
 
@@ -50,6 +51,12 @@ export function encodeRFC5987ValueChars(str: string) {
             // so we can allow for a little better readability over the wire: |`^
             .replace(/%(?:7C|60|5E)/g, unescape)
     );
+}
+
+function dispositionFilename(target: string, filename?: string): string | undefined {
+    if (filename) return filename;
+    const mime = lookup(target) || 'application/octet-stream';
+    return /html|script|xml|svg/i.test(mime) ? basename(target) : undefined;
 }
 
 const convertPath = (p: string) => {
@@ -241,10 +248,11 @@ class RemoteStorageService {
     async signDownloadLink(target: string, filename?: string, noExpire = false, useAlternativeEndpointFor?: 'user' | 'judge'): Promise<string> {
         target = convertPath(target);
         const client = this.alternatives[useAlternativeEndpointFor] || this.client;
+        const fn = dispositionFilename(target, filename);
         const url = await getSignedUrl(client, new GetObjectCommand({
             Bucket: this.bucket,
             Key: target,
-            ResponseContentDisposition: filename ? `attachment; filename="${encodeRFC5987ValueChars(filename)}"` : '',
+            ResponseContentDisposition: fn ? `attachment; filename="${encodeRFC5987ValueChars(fn)}"` : '',
         }), {
             // aliyun s3 will reject download if expires >= 7 days
             expiresIn: noExpire ? 24 * 60 * 60 * 7 - 1 : 30 * 60,
@@ -356,12 +364,13 @@ class LocalStorageService {
 
     async signDownloadLink(target: string, filename = '', noExpire = false, useAlternativeEndpointFor?: 'user' | 'judge'): Promise<string> {
         target = convertPath(target);
+        filename = dispositionFilename(target, filename) || '';
         const url = new URL('https://localhost/storage');
         url.searchParams.set('target', target);
         if (filename) url.searchParams.set('filename', filename);
         const expire = (Date.now() + (noExpire ? 7 * 24 * 3600 : 600) * 1000).toString();
         url.searchParams.set('expire', expire);
-        url.searchParams.set('secret', md5(`${target}/${expire}/${this.config.secret}`));
+        url.searchParams.set('secret', hmac('sha256', `${target}/${expire}`, this.config.secret));
         if (useAlternativeEndpointFor) return this.replaceWithAlternativeUrlFor[useAlternativeEndpointFor](url.toString());
         return `/${url.toString().split('localhost/')[1]}`;
     }
@@ -369,9 +378,13 @@ class LocalStorageService {
     async isLinkValid(link: string) {
         const parts = link.split('/');
         const secret = parts.pop();
-        parts.push(this.config.secret);
-        const expected = md5(parts.join('/'));
-        return expected === secret;
+        const expected = Buffer.from(hmac('sha256', parts.join('/'), this.config.secret), 'hex');
+        try {
+            const actual = Buffer.from(secret, 'hex');
+            return expected.length === actual.length && timingSafeEqual(expected, actual);
+        } catch (e) {
+            return false;
+        }
     }
 
     async signUpload() {

@@ -1,6 +1,6 @@
 {
     "name": "@hydrooj/utils",
-    "version": "1.5.9",
+    "version": "1.5.10",
     "description": "hydrooj utils",
     "type": "module",
     "main": "lib/utils.ts",
