@@ -1152,3 +1152,11 @@ Confirm deleting this statement?: 确认删除这条题面？
 Statement {0} is empty.: 题面 {0} 内容为空。
 File {0} referenced by statement {1} does not exist.: 题面 {1} 引用的文件 {0} 不存在。
 Unknown language: 未知语言
+accepted: 通过
+submissions: 递交
+Activity: 活动
+activities in the last year: 过去一年的活动
+Less: 较少
+Mon: 周一
+Wed: 周三
+Fri: 周五
