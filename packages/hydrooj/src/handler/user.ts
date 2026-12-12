@@ -467,11 +467,15 @@ class UserDetailHandler extends Handler {
             }
         }
         const timeZone = udoc.timeZone && moment.tz.zone(udoc.timeZone) ? udoc.timeZone : 'Asia/Shanghai';
+        const today = moment().tz(timeZone);
+        // Align the query start to Sunday so it matches the first cell of the
+        // calendar grid; otherwise leading days would show a false zero count.
+        const start = today.clone().subtract(364, 'days').startOf('day');
+        start.subtract(start.day(), 'days');
         this.UiContext.contributions = {
-            days: await record.getContributions(
-                domainId, uid, timeZone, moment().tz(timeZone).subtract(364, 'days').startOf('day').toDate(),
-            ),
-            today: moment().tz(timeZone).format('YYYY-MM-DD'),
+            days: await record.getContributions(domainId, uid, timeZone, start.toDate()),
+            start: start.format('YYYY-MM-DD'),
+            today: today.format('YYYY-MM-DD'),
         };
         this.UiContext.extraTitleContent = udoc.uname;
     }

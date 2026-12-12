@@ -1,19 +1,8 @@
+import moment from 'moment';
 import { i18n } from 'vj/utils';
 import { NamedPage } from 'vj/misc/Page';
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const CELL_STEP = 14; // cell size (11px) + gap (3px)
-
-function parseDate(str) {
-  const [year, month, day] = str.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-function dateToKey(date) {
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${date.getUTCFullYear()}-${month}-${day}`;
-}
 
 function levelOf(count) {
   if (!count) return 0;
@@ -30,16 +19,17 @@ function escapeAttr(str) {
 export default new NamedPage('user_detail', () => {
   const container = document.getElementById('contributions-calendar');
   const contributions = UiContext.contributions;
-  if (!container || !contributions || !contributions.days || !contributions.today) return;
+  if (!container || !contributions || !contributions.days || !contributions.start || !contributions.today) return;
 
   const { days } = contributions;
-  const today = parseDate(contributions.today);
-  // Start at the Sunday on or before (today - 364 days), end at the Saturday of today's week.
-  const start = new Date(today.getTime() - 364 * MS_PER_DAY);
-  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
-  const end = new Date(today.getTime());
-  end.setUTCDate(end.getUTCDate() + (6 - end.getUTCDay()));
-  const weekCount = Math.round((end.getTime() - start.getTime()) / MS_PER_DAY + 1) / 7;
+  // All calendar dates are handled as UTC days to stay aligned with the keys
+  // produced by the server-side aggregation.
+  const start = moment.utc(contributions.start, 'YYYY-MM-DD');
+  const today = moment.utc(contributions.today, 'YYYY-MM-DD');
+  const end = today.clone().add(6 - today.day(), 'days');
+  const weekCount = end.diff(start, 'days') / 7 + 1;
+  const monthLocale = (UserContext.viewLang || 'en-US').replace('_', '-');
+  const monthFormatter = new Intl.DateTimeFormat(monthLocale, { month: 'short', timeZone: 'UTC' });
 
   const months = [];
   const weeks = [];
@@ -48,18 +38,18 @@ export default new NamedPage('user_detail', () => {
   for (let w = 0; w < weekCount; w++) {
     const cells = [];
     for (let d = 0; d < 7; d++) {
-      const date = new Date(start.getTime() + (w * 7 + d) * MS_PER_DAY);
-      const key = dateToKey(date);
+      const date = start.clone().add(w * 7 + d, 'days');
+      const key = date.format('YYYY-MM-DD');
       const info = days[key] || { count: 0, accepted: 0 };
-      const future = date.getTime() > today.getTime();
+      const future = date.isAfter(today);
       const lv = levelOf(info.count);
       const tooltip = `${key}: ${info.count} ${i18n('submissions')}, ${info.accepted} ${i18n('accepted')}`;
-      cells.push(`<span class="contribution-calendar__cell contribution-calendar__level-${lv}${future ? ' is-future' : ''}" data-tooltip="${escapeAttr(tooltip)}" data-tooltip-pos="top"></span>`);
-      if (d === 0 && date.getUTCMonth() !== lastMonth && date.getTime() <= today.getTime()) {
-        lastMonth = date.getUTCMonth();
+      cells.push(`<span class="contribution-calendar__cell contribution-calendar__level-${lv}${future ? ' is-future' : ''}" data-tooltip="${escapeAttr(tooltip)}" data-tooltip-pos="top center"></span>`);
+      if (d === 0 && date.month() !== lastMonth && !future) {
+        lastMonth = date.month();
         if (w > 0 && w - lastMonthWeek >= 3) {
           months.push({
-            label: date.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }),
+            label: monthFormatter.format(date.toDate()),
             left: w * CELL_STEP,
           });
           lastMonthWeek = w;
