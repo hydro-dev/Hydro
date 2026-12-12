@@ -192,6 +192,22 @@ export default class RecordModel {
         return RecordModel.collStat.find({ domainId, ...query }).sort(sortBy);
     }
 
+    static async getContributions(domainId: string, uid: number, tz: string, start: Date) {
+        const res = await RecordModel.coll.aggregate([
+            { $match: { domainId, uid, _id: { $gte: Time.getObjectID(start) } } },
+            {
+                $group: {
+                    _id: { $dateToString: { format: '%Y-%m-%d', date: { $toDate: '$_id' }, timezone: tz } },
+                    count: { $sum: 1 },
+                    accepted: { $sum: { $cond: [{ $eq: ['$status', STATUS.STATUS_ACCEPTED] }, 1, 0] } },
+                },
+            },
+        ]).toArray();
+        const days: Record<string, { count: number; accepted: number }> = {};
+        for (const day of res) days[day._id] = { count: day.count, accepted: day.accepted };
+        return days;
+    }
+
     static async update(
         domainId: string, _id: MaybeArray<ObjectId>,
         $set?: MatchKeysAndValues<RecordDoc>,
@@ -331,6 +347,7 @@ export async function apply(ctx: Context) {
             { key: { domainId: 1, contest: 1, pid: 1, _id: -1 }, name: 'withProblem' },
             { key: { domainId: 1, contest: 1, pid: 1, uid: 1, _id: -1 }, name: 'withUserAndProblem' },
             { key: { domainId: 1, contest: 1, status: 1, _id: -1 }, name: 'withStatus' },
+            { key: { domainId: 1, uid: 1, _id: -1 }, name: 'withUserNoContest' },
         ),
         db.ensureIndexes(
             RecordModel.collStat,

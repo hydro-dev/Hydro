@@ -21,6 +21,7 @@ import * as ContestModel from '../model/contest';
 import domain from '../model/domain';
 import * as oplog from '../model/oplog';
 import problem, { ProblemDoc } from '../model/problem';
+import record from '../model/record';
 import ScheduleModel from '../model/schedule';
 import SolutionModel from '../model/solution';
 import system from '../model/system';
@@ -465,6 +466,13 @@ class UserDetailHandler extends Handler {
                 );
             }
         }
+        const timeZone = udoc.timeZone && moment.tz.zone(udoc.timeZone) ? udoc.timeZone : 'Asia/Shanghai';
+        this.UiContext.contributions = {
+            days: await record.getContributions(
+                domainId, uid, timeZone, moment().tz(timeZone).subtract(364, 'days').startOf('day').toDate(),
+            ),
+            today: moment().tz(timeZone).format('YYYY-MM-DD'),
+        };
         this.UiContext.extraTitleContent = udoc.uname;
     }
 }
