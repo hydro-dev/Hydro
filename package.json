@@ -36,17 +36,16 @@
     "devDependencies": {
         "@types/autocannon": "^7.12.7",
         "@types/chai": "^5.2.3",
-        "@types/cross-spawn": "^6.0.6",
         "@types/node": "24.19.2",
         "@types/semver": "^7.8.0",
         "autocannon": "^9.0.0",
         "cac": "^7.1.1",
         "chai": "^6.3.0",
         "cross-env": "^10.1.0",
-        "cross-spawn": "^7.1.2",
+        "cross-spawn": "^8.0.0",
         "esbuild": "0.25.2",
-        "eslint": "^10.16.0",
-        "eslint-import-resolver-typescript": "^4.4.5",
+        "eslint": "^10.17.0",
+        "eslint-import-resolver-typescript": "^4.4.6",
         "eslint-import-resolver-webpack": "^0.13.11",
         "fs-extra": "^11.4.1",
         "globals": "^17.15.0",
@@ -55,17 +54,17 @@
         "mongodb-memory-server": "11.0.1",
         "nyc": "^18.0.0",
         "ora": "^10.0.0",
-        "oxlint": "^1.96.0",
+        "oxlint": "^1.97.0",
         "package-json": "^10.0.1",
         "semver": "^7.8.6",
-        "simple-git": "^4.1.0",
+        "simple-git": "^4.3.0",
         "supertest": "^7.3.2",
         "supports-hyperlinks": "^5.0.0",
         "typescript": "6.0.3",
         "wtfnode": "^0.10.1"
     },
     "resolutions": {
-        "mongodb": "^7.0.0",
+        "mongodb": "^7.10.0",
         "@types/express-serve-static-core": "patch:@types/express-serve-static-core@npm%3A4.19.6#~/.yarn/patches/@types-express-serve-static-core-npm-4.19.6-cc0017aaf4.patch"
     }
 }

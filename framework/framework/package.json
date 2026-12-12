@@ -10,21 +10,21 @@
     "dependencies": {
         "@hydrooj/utils": "workspace:^",
         "@koa/router": "^15.7.1",
-        "@mongodb-js/saslprep": "^1.6.3",
+        "@mongodb-js/saslprep": "^1.6.5",
         "emoji-regex": "^11.0.0",
         "fs-extra": "^11.4.1",
         "koa": "^3.3.0",
         "koa-body": "^8.0.1",
         "koa-compress": "5.3.0",
-        "path-to-regexp": "^9.0.0",
+        "path-to-regexp": "^9.0.1",
         "sanitize-filename": "^1.6.5",
         "schemastery": "^3.18.0",
         "shorty.js": "^1.0.1",
-        "ws": "^8.23.1"
+        "ws": "^8.23.2"
     },
     "devDependencies": {
         "@types/fs-extra": "^11.0.4",
-        "@types/koa": "^3.0.3",
+        "@types/koa": "^3.0.6",
         "@types/koa-compress": "^4.0.7",
         "@types/koa__router": "^15.0.0",
         "@types/ws": "^8.18.2"
