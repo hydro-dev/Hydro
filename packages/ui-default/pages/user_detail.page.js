@@ -27,7 +27,7 @@ export default new NamedPage('user_detail', () => {
   const start = moment.utc(contributions.start, 'YYYY-MM-DD');
   const today = moment.utc(contributions.today, 'YYYY-MM-DD');
   const end = today.clone().add(6 - today.day(), 'days');
-  const weekCount = end.diff(start, 'days') / 7 + 1;
+  const weekCount = (end.diff(start, 'days') + 1) / 7;
   const monthLocale = (UserContext.viewLang || 'en-US').replace('_', '-');
   const monthFormatter = new Intl.DateTimeFormat(monthLocale, { month: 'short', timeZone: 'UTC' });
 

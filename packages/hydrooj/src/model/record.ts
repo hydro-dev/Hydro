@@ -206,7 +206,13 @@ export default class RecordModel {
                     domainId,
                     uid,
                     _id: { $gte: Time.getObjectID(start) },
-                    contest: { $nin: ongoingContests.map((tdoc) => tdoc.docId) },
+                    contest: {
+                        $nin: [
+                            RecordModel.RECORD_PRETEST,
+                            RecordModel.RECORD_GENERATE,
+                            ...ongoingContests.map((tdoc) => tdoc.docId),
+                        ],
+                    },
                 },
             },
             {
