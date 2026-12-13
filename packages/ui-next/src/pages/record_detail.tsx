@@ -170,19 +170,6 @@ export default function RecordDetail() {
 
       <div className="hx-record-detail-layout">
         <div className="hx-record-detail-main">
-          {rdoc.compilerTexts?.length ? (
-            <section className="hx-card hx-record-block">
-              <h3 className="hx-block-title">{t('Compiler Output')}</h3>
-              <pre className="hx-record-pre">{rdoc.compilerTexts.map(judgeText).join('\n')}</pre>
-            </section>
-          ) : null}
-          {rdoc.judgeTexts?.length ? (
-            <section className="hx-card hx-record-block">
-              <h3 className="hx-block-title">{t('Judge Output')}</h3>
-              <pre className="hx-record-pre">{rdoc.judgeTexts.map(judgeText).join('\n')}</pre>
-            </section>
-          ) : null}
-
           <section className="hx-card hx-record-block">
             <h3 className="hx-block-title">{t('Test Cases')}</h3>
             {!rdoc.testCases?.length ? <Empty>{t('No test case data')}</Empty> : (
@@ -216,6 +203,19 @@ export default function RecordDetail() {
               </div>
             )}
           </section>
+
+          {rdoc.compilerTexts?.length ? (
+            <section className="hx-card hx-record-block">
+              <h3 className="hx-block-title">{t('Compiler Output')}</h3>
+              <pre className="hx-record-pre">{rdoc.compilerTexts.map(judgeText).join('\n')}</pre>
+            </section>
+          ) : null}
+          {rdoc.judgeTexts?.length ? (
+            <section className="hx-card hx-record-block">
+              <h3 className="hx-block-title">{t('Judge Output')}</h3>
+              <pre className="hx-record-pre">{rdoc.judgeTexts.map(judgeText).join('\n')}</pre>
+            </section>
+          ) : null}
 
           {rdoc.code ? (
             <section className="hx-card hx-record-block">
