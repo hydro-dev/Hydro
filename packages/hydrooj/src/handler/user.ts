@@ -466,7 +466,8 @@ class UserDetailHandler extends Handler {
                 );
             }
         }
-        const timeZone = udoc.timeZone && moment.tz.zone(udoc.timeZone) ? udoc.timeZone : 'Asia/Shanghai';
+        const fallbackTimeZone = system.get('setting_display.timeZone');
+        const timeZone = udoc.timeZone && moment.tz.zone(udoc.timeZone) ? udoc.timeZone : fallbackTimeZone;
         const today = moment().tz(timeZone);
         // Align the query start to Sunday so it matches the first cell of the
         // calendar grid; otherwise leading days would show a false zero count.

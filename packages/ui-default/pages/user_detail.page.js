@@ -1,5 +1,7 @@
 import moment from 'moment';
-import { i18n } from 'vj/utils';
+import {
+    i18n, rawHtml, tpl,
+} from 'vj/utils';
 import { NamedPage } from 'vj/misc/Page';
 
 const CELL_STEP = 14; // cell size (11px) + gap (3px)
@@ -10,10 +12,6 @@ function levelOf(count) {
   if (count <= 5) return 2;
   if (count <= 10) return 3;
   return 4;
-}
-
-function escapeAttr(str) {
-  return String(str).replace(/"/g, '&quot;');
 }
 
 export default new NamedPage('user_detail', () => {
@@ -28,8 +26,11 @@ export default new NamedPage('user_detail', () => {
   const today = moment.utc(contributions.today, 'YYYY-MM-DD');
   const end = today.clone().add(6 - today.day(), 'days');
   const weekCount = (end.diff(start, 'days') + 1) / 7;
-  const monthLocale = (UserContext.viewLang || 'en-US').replace('_', '-');
-  const monthFormatter = new Intl.DateTimeFormat(monthLocale, { month: 'short', timeZone: 'UTC' });
+  const locale = (UserContext.viewLang || 'en-US').replace('_', '-');
+  const monthFormatter = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
+  // 2024-01-01 is a Monday, so +1/+3/+5 give Mon/Wed/Fri.
+  const weekdayLabel = (day) => weekdayFormatter.format(new Date(Date.UTC(2024, 0, day)));
 
   const months = [];
   const weeks = [];
@@ -44,7 +45,7 @@ export default new NamedPage('user_detail', () => {
       const future = date.isAfter(today);
       const lv = levelOf(info.count);
       const tooltip = `${key}: ${info.count} ${i18n('submissions')}, ${info.accepted} ${i18n('accepted')}`;
-      cells.push(`<span class="contribution-calendar__cell contribution-calendar__level-${lv}${future ? ' is-future' : ''}" data-tooltip="${escapeAttr(tooltip)}" data-tooltip-pos="top center"></span>`);
+      cells.push(tpl`<span class="contribution-calendar__cell contribution-calendar__level-${lv}${future ? ' is-future' : ''}" data-tooltip="${tooltip}" data-tooltip-pos="top center"></span>`);
       if (d === 0 && date.month() !== lastMonth && !future) {
         lastMonth = date.month();
         if (w > 0 && w - lastMonthWeek >= 3) {
@@ -56,20 +57,20 @@ export default new NamedPage('user_detail', () => {
         }
       }
     }
-    weeks.push(`<span class="contribution-calendar__week">${cells.join('')}</span>`);
+    weeks.push(tpl`<span class="contribution-calendar__week">${rawHtml(cells.join(''))}</span>`);
   }
 
   const monthHtml = months
-    .map((m) => `<span class="contribution-calendar__month" style="left:${m.left}px">${m.label}</span>`)
+    .map((m) => tpl`<span class="contribution-calendar__month" style="left:${m.left}px">${m.label}</span>`)
     .join('');
-  const weekdayHtml = ['', i18n('Mon'), '', i18n('Wed'), '', i18n('Fri'), '']
-    .map((label) => `<span>${label}</span>`)
+  const weekdayHtml = ['', weekdayLabel(1), '', weekdayLabel(3), '', weekdayLabel(5), '']
+    .map((label) => tpl`<span>${label}</span>`)
     .join('');
   const legendHtml = [0, 1, 2, 3, 4]
-    .map((lv) => `<span class="contribution-calendar__cell contribution-calendar__level-${lv}"></span>`)
+    .map((lv) => tpl`<span class="contribution-calendar__cell contribution-calendar__level-${lv}"></span>`)
     .join('');
 
-  container.innerHTML = `
+  container.innerHTML = tpl`
     <div class="section side contribution-calendar">
       <div class="section__header">
         <h2 class="section__title">${i18n('Activity')}</h2>
@@ -77,14 +78,14 @@ export default new NamedPage('user_detail', () => {
       <div class="section__body">
         <div class="contribution-calendar__summary">${i18n('activities in the last year')}</div>
         <div class="contribution-calendar__scroll">
-          <div class="contribution-calendar__months">${monthHtml}</div>
+          <div class="contribution-calendar__months">${rawHtml(monthHtml)}</div>
           <div class="contribution-calendar__body">
-            <div class="contribution-calendar__weekdays">${weekdayHtml}</div>
-            <div class="contribution-calendar__weeks">${weeks.join('')}</div>
+            <div class="contribution-calendar__weekdays">${rawHtml(weekdayHtml)}</div>
+            <div class="contribution-calendar__weeks">${rawHtml(weeks.join(''))}</div>
           </div>
         </div>
         <div class="contribution-calendar__legend">
-          <span>${i18n('Less')}</span>${legendHtml}<span>${i18n('More')}</span>
+          <span>${i18n('Less')}</span>${rawHtml(legendHtml)}<span>${i18n('More')}</span>
         </div>
       </div>
     </div>

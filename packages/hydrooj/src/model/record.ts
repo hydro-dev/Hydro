@@ -194,11 +194,18 @@ export default class RecordModel {
     }
 
     static async getContributions(domainId: string, uid: number, tz: string, start: Date) {
-        // Submissions in contests that have not ended are hidden by the
-        // contest result rules. Counting them would leak their outcome on the
+        // Submissions whose results are hidden by contest rules (not ended,
+        // frozen scoreboard, or locked) must not leak their outcome on the
         // public profile, so exclude those records from the aggregation.
-        const ongoingContests = await document.getMulti(
-            domainId, document.TYPE_CONTEST, { endAt: { $gt: new Date() } }, ['docId'],
+        const now = new Date();
+        const hiddenContests = await document.getMulti(
+            domainId, document.TYPE_CONTEST, {
+                $or: [
+                    { endAt: { $gt: now } },
+                    { keepScoreboardHidden: true },
+                    { lockAt: { $lt: now }, unlocked: { $ne: true } },
+                ],
+            }, ['docId'],
         ).toArray();
         const res = await RecordModel.coll.aggregate([
             {
@@ -210,7 +217,7 @@ export default class RecordModel {
                         $nin: [
                             RecordModel.RECORD_PRETEST,
                             RecordModel.RECORD_GENERATE,
-                            ...ongoingContests.map((tdoc) => tdoc.docId),
+                            ...hiddenContests.map((tdoc) => tdoc.docId),
                         ],
                     },
                 },
