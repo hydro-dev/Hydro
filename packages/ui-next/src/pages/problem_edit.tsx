@@ -99,7 +99,7 @@ export default function ProblemEdit() {
         ) : null}
       </section>
 
-      <form method="post" action={action} className="hx-edit-layout">
+      <form method="post" action={action} className={`hx-edit-layout${additionalFiles.length ? '' : ' hx-edit-layout--full'}`}>
         <div className="hx-edit-main">
           <section className="hx-card hx-edit-section">
             <h3 className="hx-block-title">{t('Basic Info')}</h3>
@@ -146,6 +146,38 @@ export default function ProblemEdit() {
             {tagList.length ? (
               <div className="hx-edit-tags">
                 {tagList.map((tag) => <Tag key={tag} color="teal">{tag}</Tag>)}
+              </div>
+            ) : null}
+            {hints?.categories?.length ? (
+              <div className="hx-edit-tag-picker">
+                <h4>{t('Select Tags')}</h4>
+                <div className="hx-category-groups">
+                  {hints.categories.map(([category, children]) => (
+                    <div key={category} className="hx-category-group">
+                      <button
+                        type="button"
+                        className={`hx-category-title hx-category-title-button${tagList.includes(category) ? ' is-active' : ''}`}
+                        onClick={() => toggleTag(category)}
+                      >
+                        {category}
+                      </button>
+                      {children?.length ? (
+                        <div className="hx-category-chips">
+                          {children.map((child) => (
+                            <button
+                              key={child}
+                              type="button"
+                              className={`hx-category-chip${tagList.includes(child) ? ' is-active' : ''}`}
+                              onClick={() => toggleTag(child)}
+                            >
+                              {child}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </section>
@@ -219,49 +251,16 @@ export default function ProblemEdit() {
           </div>
         </div>
 
-        <aside className="hx-edit-side">
-          {hints?.categories?.length ? (
-            <section className="hx-card hx-edit-section">
-              <h3 className="hx-block-title">{t('Categories')}</h3>
-              <div className="hx-category-groups">
-                {hints.categories.map(([category, children]) => (
-                  <div key={category} className="hx-category-group">
-                    <button
-                      type="button"
-                      className={`hx-category-title hx-category-title-button${tagList.includes(category) ? ' is-active' : ''}`}
-                      onClick={() => toggleTag(category)}
-                    >
-                      {category}
-                    </button>
-                    {children?.length ? (
-                      <div className="hx-category-chips">
-                        {children.map((child) => (
-                          <button
-                            key={child}
-                            type="button"
-                            className={`hx-category-chip${tagList.includes(child) ? ' is-active' : ''}`}
-                            onClick={() => toggleTag(child)}
-                          >
-                            {child}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          {additionalFiles.length ? (
+        {additionalFiles.length ? (
+          <aside className="hx-edit-side">
             <section className="hx-card hx-edit-section">
               <h3 className="hx-block-title">{t('Additional Files')}</h3>
               <ul className="hx-edit-file-list">
                 {additionalFiles.map((file) => <li key={file.name}>{file.name}</li>)}
               </ul>
             </section>
-          ) : null}
-        </aside>
+          </aside>
+        ) : null}
       </form>
     </div>
   );

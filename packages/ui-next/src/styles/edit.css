@@ -22,6 +22,23 @@
   align-items: start;
 }
 
+.hx-edit-layout--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hx-edit-tag-picker {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hx-line-soft);
+}
+
+.hx-edit-tag-picker h4 {
+  margin-bottom: 10px;
+  color: var(--hx-text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
 .hx-edit-main,
 .hx-edit-side {
   display: flex;
