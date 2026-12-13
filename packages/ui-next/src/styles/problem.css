@@ -63,6 +63,10 @@
   color: var(--hx-brand);
 }
 
+.hx-category-title.is-active {
+  color: var(--hx-brand);
+}
+
 .hx-category-chips {
   display: flex;
   flex-wrap: wrap;
@@ -81,6 +85,12 @@
 .hx-category-chip:hover {
   border-color: #b8edf7;
   background: var(--hx-brand-softer);
+  color: var(--hx-brand);
+}
+
+.hx-category-chip.is-active {
+  border-color: #b8edf7;
+  background: var(--hx-brand-soft);
   color: var(--hx-brand);
 }
 

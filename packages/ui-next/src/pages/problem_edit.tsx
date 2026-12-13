@@ -77,9 +77,12 @@ export default function ProblemEdit() {
     setNewLang(next);
   };
 
-  const addTag = (tag: string) => {
-    if (tagList.includes(tag)) return;
-    setTags([...tagList, tag].join(', '));
+  const toggleTag = (tag: string) => {
+    setTags((current) => {
+      const list = current.split(',').map((item) => item.trim()).filter(Boolean);
+      const next = list.includes(tag) ? list.filter((item) => item !== tag) : [...list, tag];
+      return next.join(', ');
+    });
   };
 
   return (
@@ -214,11 +217,24 @@ export default function ProblemEdit() {
               <div className="hx-category-groups">
                 {hints.categories.map(([category, children]) => (
                   <div key={category} className="hx-category-group">
-                    <button type="button" className="hx-category-title hx-category-title-button" onClick={() => addTag(category)}>{category}</button>
+                    <button
+                      type="button"
+                      className={`hx-category-title hx-category-title-button${tagList.includes(category) ? ' is-active' : ''}`}
+                      onClick={() => toggleTag(category)}
+                    >
+                      {category}
+                    </button>
                     {children?.length ? (
                       <div className="hx-category-chips">
                         {children.map((child) => (
-                          <button key={child} type="button" className="hx-category-chip" onClick={() => addTag(child)}>{child}</button>
+                          <button
+                            key={child}
+                            type="button"
+                            className={`hx-category-chip${tagList.includes(child) ? ' is-active' : ''}`}
+                            onClick={() => toggleTag(child)}
+                          >
+                            {child}
+                          </button>
                         ))}
                       </div>
                     ) : null}
