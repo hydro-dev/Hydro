@@ -7,7 +7,7 @@ import { useBuildUrl } from '../hooks/use-build-url';
 import { useDocumentTitle } from '../hooks/use-document-title';
 import { t } from '../i18n';
 import type { Pdoc, UiHints } from '../types/hydro';
-import { difficultyLabel } from '../utils/difficulty';
+import { DIFFICULTY_LEVELS, difficultyColor, difficultyLabel } from '../utils/difficulty';
 
 interface StatementEntry {
   name: string;
@@ -25,8 +25,6 @@ interface ProblemEditArgs {
   uiHints?: UiHints;
 }
 
-const DIFFICULTIES = Array.from({ length: 11 }, (_, index) => index);
-
 export default function ProblemEdit() {
   const args = usePageData().args as unknown as ProblemEditArgs;
   const { pdoc, statementLangs = {}, additional_file: additionalFiles = [], uiHints } = args;
@@ -40,7 +38,9 @@ export default function ProblemEdit() {
   const [title, setTitle] = useState(pdoc?.title || '');
   const [hidden, setHidden] = useState(!!pdoc?.hidden);
   const [tags, setTags] = useState((pdoc?.tag || []).join(', '));
-  const [difficulty, setDifficulty] = useState(pdoc?.difficulty ? String(pdoc.difficulty) : '');
+  const [difficulty, setDifficulty] = useState(
+    pdoc?.difficulty !== undefined && pdoc?.difficulty !== null ? String(pdoc.difficulty) : '0',
+  );
   const [statements, setStatements] = useState<StatementEntry[]>(() => {
     try {
       const parsed = JSON.parse(args.statementsJSON || '[]');
@@ -122,14 +122,23 @@ export default function ProblemEdit() {
                   placeholder={t('Split by comma')}
                 />
               </label>
-              <label className="hx-field">
+              <div className="hx-field hx-edit-field-full">
                 <span>{t('Difficulty')}</span>
-                <select name="difficulty" className="hx-select" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
-                  <option value="">-</option>
-                  {DIFFICULTIES.map((value) => <option key={value} value={value}>{difficultyLabel(value)}</option>)}
-                </select>
-              </label>
-              <label className="hx-checkbox hx-edit-checkbox">
+                <input type="hidden" name="difficulty" value={difficulty} />
+                <div className="hx-difficulty-pills">
+                  {[0, ...DIFFICULTY_LEVELS].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`hx-difficulty-pill${String(value) === difficulty ? ' is-active' : ''}`}
+                      onClick={() => setDifficulty(String(value))}
+                    >
+                      <span style={{ color: difficultyColor(value) }}>{difficultyLabel(value)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="hx-checkbox hx-edit-checkbox hx-edit-field-full">
                 <input type="checkbox" name="hidden" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
                 <span>{t('Hidden')}</span>
               </label>

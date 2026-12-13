@@ -94,6 +94,33 @@
   color: var(--hx-brand);
 }
 
+.hx-difficulty-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.hx-difficulty-pill {
+  padding: 3px 10px;
+  border: 1px solid var(--hx-line);
+  border-radius: 5px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hx-difficulty-pill:hover {
+  border-color: #b8edf7;
+  background: var(--hx-brand-softer);
+}
+
+.hx-difficulty-pill.is-active {
+  border-color: #b8edf7;
+  background: var(--hx-brand-soft);
+}
+
 /* Problem list ------------------------------------------------------------- */
 
 .hx-pfilter {
