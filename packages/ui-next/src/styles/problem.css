@@ -680,7 +680,7 @@
 /* ------------------------------------------------------------------------- */
 
 .hx-problem-detail-page {
-  gap: 12px;
+  gap: 16px;
 }
 
 .hx-problem-detail-head {
@@ -820,7 +820,11 @@
 
 .hx-problem-statement {
   min-height: 360px;
-  padding: 0 24px 20px;
+  padding: 22px 24px 20px;
+}
+
+.hx-problem-statement > .hx-statement-tabs:first-child {
+  margin-top: -22px;
 }
 
 .hx-statement-tabs {
@@ -977,10 +981,14 @@
 
 @media (max-width: 680px) {
   .hx-problem-statement {
-    padding: 0 16px 18px;
+    padding: 18px 16px 18px;
   }
 
   .hx-statement-tabs {
     margin: 0 -16px 14px;
+  }
+
+  .hx-problem-statement > .hx-statement-tabs:first-child {
+    margin-top: -18px;
   }
 }
