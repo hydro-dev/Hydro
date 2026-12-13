@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ContestInfoCard } from '../components/contest/contest-shell';
 import {
-  CheckIcon, EditIcon, FileIcon, FlagIcon, SendIcon, StarIcon, TrophyIcon,
+  CheckIcon, FileIcon, FlagIcon, SendIcon, StarIcon, TrophyIcon,
 } from '../components/icons';
 import { Link } from '../components/link';
 import { RecordStatusBadge } from '../components/record-status';
@@ -247,8 +247,48 @@ export default function ProblemDetail() {
         </section>
 
         <aside className="hx-problem-detail-side">
+          <section className="hx-card hx-problem-side-card">
+            <h3 className="hx-block-title">{t('Actions')}</h3>
+            <div className="hx-problem-actions">
+              {isContest && mode !== 'contest' ? (
+                <Link to="problem_detail" params={{ pid }} className="hx-btn hx-btn--ghost hx-btn--block">
+                  <FlagIcon className="hx-icon-sm" />{t('Open in Problem Set')}
+                </Link>
+              ) : null}
+              {hints?.canViewSolution ? (
+                <Link to="problem_solution" params={{ pid }} className="hx-side-nav-link">
+                  <CheckIcon className="hx-icon-sm" />{t('Solutions')}{args.solutionCount !== undefined ? ` (${args.solutionCount})` : ''}
+                </Link>
+              ) : null}
+              <Link to="problem_files" params={{ pid }} className="hx-side-nav-link">
+                <FileIcon className="hx-icon-sm" />{t('Files')}
+              </Link>
+              <Link to="problem_statistics" params={{ pid }} className="hx-side-nav-link">
+                <TrophyIcon className="hx-icon-sm" />{t('Statistics')}
+              </Link>
+              {hints?.canEdit && !isContest && !pdoc.reference ? (
+                <Link to="problem_config" params={{ pid }} className="hx-side-nav-link">
+                  <TrophyIcon className="hx-icon-sm" />{t('Judge Config')}
+                </Link>
+              ) : null}
+              {hints?.canRejudge && !isContest ? (
+                <form method="post" action={detailHref}>
+                  <input type="hidden" name="operation" value="rejudge" />
+                  <button type="submit" className="hx-side-nav-link hx-side-nav-button">
+                    <FlagIcon className="hx-icon-sm" />{t('Rejudge all submissions')}
+                  </button>
+                </form>
+              ) : null}
+            </div>
+          </section>
+
           <section className="hx-card hx-problem-side-card hx-problem-info-card">
-            <h3 className="hx-block-title">{t('Problem Info')}</h3>
+            <div className="hx-problem-info-head">
+              <h3 className="hx-block-title">{t('Problem Info')}</h3>
+              {hints?.canEdit ? (
+                <Link to="problem_edit" params={{ pid }} className="hx-problem-info-edit">{t('Edit')}</Link>
+              ) : null}
+            </div>
             <table className="hx-problem-info-table">
               <tbody>
                 <tr>
@@ -303,48 +343,6 @@ export default function ProblemDetail() {
           </section>
 
           {isContest && tdoc ? <ContestInfoCard tdoc={tdoc} tsdoc={tsdoc} /> : null}
-
-          <section className="hx-card hx-problem-side-card">
-            <h3 className="hx-block-title">{t('Actions')}</h3>
-            <div className="hx-problem-actions">
-              {isContest && mode !== 'contest' ? (
-                <Link to="problem_detail" params={{ pid }} className="hx-btn hx-btn--ghost hx-btn--block">
-                  <FlagIcon className="hx-icon-sm" />{t('Open in Problem Set')}
-                </Link>
-              ) : null}
-              {hints?.canViewSolution ? (
-                <Link to="problem_solution" params={{ pid }} className="hx-side-nav-link">
-                  <CheckIcon className="hx-icon-sm" />{t('Solutions')}{args.solutionCount !== undefined ? ` (${args.solutionCount})` : ''}
-                </Link>
-              ) : null}
-              <Link to="problem_files" params={{ pid }} className="hx-side-nav-link">
-                <FileIcon className="hx-icon-sm" />{t('Files')}
-              </Link>
-              <Link to="problem_statistics" params={{ pid }} className="hx-side-nav-link">
-                <TrophyIcon className="hx-icon-sm" />{t('Statistics')}
-              </Link>
-              {hints?.canEdit ? (
-                <>
-                  <Link to="problem_edit" params={{ pid }} className="hx-side-nav-link">
-                    <EditIcon className="hx-icon-sm" />{t('Edit')}
-                  </Link>
-                  {!isContest && !pdoc.reference ? (
-                    <Link to="problem_config" params={{ pid }} className="hx-side-nav-link">
-                      <TrophyIcon className="hx-icon-sm" />{t('Judge Config')}
-                    </Link>
-                  ) : null}
-                </>
-              ) : null}
-              {hints?.canRejudge && !isContest ? (
-                <form method="post" action={detailHref}>
-                  <input type="hidden" name="operation" value="rejudge" />
-                  <button type="submit" className="hx-side-nav-link hx-side-nav-button">
-                    <FlagIcon className="hx-icon-sm" />{t('Rejudge all submissions')}
-                  </button>
-                </form>
-              ) : null}
-            </div>
-          </section>
         </aside>
       </div>
     </div>

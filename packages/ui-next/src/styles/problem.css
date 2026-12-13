@@ -875,12 +875,31 @@
   padding: 20px 22px;
 }
 
-.hx-problem-info-card .hx-block-title {
+.hx-problem-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 13px;
   padding-bottom: 10px;
   border-bottom: 1px solid #eef1f6;
+}
+
+.hx-problem-info-head .hx-block-title {
+  margin: 0;
+  padding: 0;
+  border: none;
   font-size: 15px;
   font-weight: 600;
+}
+
+.hx-problem-info-edit {
+  color: var(--hx-brand);
+  font-size: 13px;
+}
+
+.hx-problem-info-edit:hover {
+  text-decoration: underline;
 }
 
 .hx-problem-info-table {
