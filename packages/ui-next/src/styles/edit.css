@@ -194,7 +194,7 @@ fieldset.hx-edit-main {
 }
 
 @media (max-width: 1080px) {
-  .hx-edit-layout {
+  .hx-edit-layout:not(.hx-edit-layout--full) {
     grid-template-columns: minmax(0, 1fr) 250px;
   }
 
@@ -209,7 +209,7 @@ fieldset.hx-edit-main {
 }
 
 @media (max-width: 920px) {
-  .hx-edit-layout {
+  .hx-edit-layout:not(.hx-edit-layout--full) {
     grid-template-columns: minmax(0, 1fr);
   }
 

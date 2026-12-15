@@ -1,0 +1,53 @@
+.hx-attachment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--hx-line-soft);
+  color: var(--hx-text-2);
+  font-size: 13px;
+}
+
+.hx-edit-section > .hx-attachment-row:first-of-type {
+  margin-top: 12px;
+}
+
+label.hx-attachment-row {
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+
+label.hx-attachment-row:hover {
+  background: var(--hx-brand-softer);
+}
+
+.hx-attachment-row input[type="checkbox"] {
+  accent-color: var(--hx-brand-dark);
+}
+
+.hx-attachment-name,
+.hx-attachment-row .hx-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.hx-attachment-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--hx-text);
+  overflow-wrap: anywhere;
+}
+
+.hx-attachment-name svg {
+  flex-shrink: 0;
+  color: var(--hx-brand-dark);
+}
+
+.hx-attachment-name small {
+  margin-left: auto;
+  color: var(--hx-text-2);
+  font: 12px var(--hx-mono);
+  white-space: nowrap;
+}

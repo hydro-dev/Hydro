@@ -6,6 +6,7 @@ registerPage('main', () => import('./homepage'));
 registerPage('problem_main', () => import('./problem_main'));
 registerPage('problem_detail', () => import('./problem_detail'));
 registerPage('problem_submit', () => import('./problem_submit'));
+registerPage('problem_files', () => import('./problem_files'));
 registerPage('problem_edit', () => import('./problem_edit'));
 registerPage('contest_edit', () => import('./contest_edit'));
 registerPage('problem_solution', () => import('./problem_solution'));

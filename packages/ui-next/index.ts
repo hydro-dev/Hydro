@@ -496,7 +496,14 @@ function buildStatementHtml(handler: any, template: string, body: Record<string,
     return ensureTag(pdoc.html ? xss.process(rewritten) : markdown.render(rewritten));
 }
 
-function stripProblemSource(body: Record<string, any>) {
+function trimProblemPayload(template: string, body: Record<string, any>) {
+    if (template === 'problem_files.html' && body.pdoc) {
+        const { docId, pid, title } = body.pdoc;
+        body.pdoc = { docId, pid, title };
+        delete body.testdata;
+        return;
+    }
+    if (template !== 'problem_detail.html') return;
     if (body?.pdoc && typeof body.pdoc === 'object') {
         body.pdoc = { ...body.pdoc };
         delete body.pdoc.content;
@@ -529,7 +536,7 @@ export async function apply(ctx: Context) {
         response.body.uiHints = buildUiHints(c.handler, template, response.body);
         const statementHtml = buildStatementHtml(c.handler, template, response.body);
         if (statementHtml !== undefined) response.body.statementHtml = statementHtml;
-        if (template === 'problem_detail.html') stripProblemSource(response.body);
+        trimProblemPayload(template, response.body);
     });
 
     if (process.env.DEV) {
@@ -575,7 +582,7 @@ export async function apply(ctx: Context) {
                 if (legacy && (forceLegacy || !shouldUseNext(name))) return legacy.render(name, args, context);
                 const templateName = context.handler.response.template || name;
                 const statementHtml = buildStatementHtml(context.handler, templateName, args);
-                if (templateName === 'problem_detail.html') stripProblemSource(args);
+                trimProblemPayload(templateName, args);
                 const serialized = JSON.stringify({
                     HYDRO_INJECTED: true,
                     name: context.handler.context._matchedRouteName,
@@ -631,7 +638,7 @@ export async function apply(ctx: Context) {
                 const html = fs.readFileSync(indexHtml, 'utf-8');
                 const templateName = context.handler.response.template || name;
                 const statementHtml = buildStatementHtml(context.handler, templateName, args);
-                if (templateName === 'problem_detail.html') stripProblemSource(args);
+                trimProblemPayload(templateName, args);
                 const serialized = JSON.stringify({
                     HYDRO_INJECTED: true,
                     name: context.handler.context._matchedRouteName,

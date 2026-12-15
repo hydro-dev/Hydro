@@ -1,6 +1,7 @@
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { PlusIcon, SendIcon } from '../components/icons';
 import { Link } from '../components/link';
+import { AttachmentEditor } from '../components/problem-attachments';
 import { ProblemTagPicker } from '../components/problem-tag-picker';
 import { Tag } from '../components/ui';
 import { usePageData } from '../context/page-data';
@@ -22,7 +23,7 @@ interface ProblemEditArgs {
   page_name?: string;
   statementsJSON?: string;
   statementLangs?: Record<string, string>;
-  additional_file?: { name: string, size?: number }[];
+  additional_file?: Pdoc['additional_file'];
   uiHints?: UiHints;
 }
 
@@ -66,6 +67,7 @@ export default function ProblemEdit() {
     ? buildUrl('problem_create')
     : buildUrl('problem_edit', { pid: pdoc?.docId || '' });
 
+  const [editingFiles, setEditingFiles] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement>(null);
@@ -91,7 +93,7 @@ export default function ProblemEdit() {
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || editingFiles) return;
     const invalid: Record<string, string> = {};
     if (pid && !/^(?:[a-z0-9]{1,10}-)?[a-z][a-z0-9]*$/i.test(pid)) invalid.pid = t('Invalid problem ID format.');
     if (!title.trim() || title.length > 64) invalid.title = t('Enter a title of 1 to 64 characters.');
@@ -179,7 +181,7 @@ export default function ProblemEdit() {
         noValidate
         method="post"
         action={action}
-        className={`hx-edit-layout${additionalFiles.length ? '' : ' hx-edit-layout--full'}`}
+        className="hx-edit-layout hx-edit-layout--full"
         onSubmit={save}
         onChange={(event) => {
           if (event.target instanceof HTMLInputElement) clearError(event.target.name);
@@ -311,6 +313,16 @@ export default function ProblemEdit() {
             </div>
           </section>
 
+          {pdoc && !pdoc.reference && (
+            <AttachmentEditor
+              key={pdoc.docId}
+              pid={pdoc.docId}
+              initial={additionalFiles}
+              statementFiles={statements.flatMap((entry) => (entry.file ? [entry.file] : []))}
+              onBusy={setEditingFiles}
+            />
+          )}
+
           {errorFor('form')}
           <div className="hx-edit-actions">
             <Link
@@ -320,22 +332,11 @@ export default function ProblemEdit() {
             >
               {t('Cancel')}
             </Link>
-            <button type="submit" className="hx-btn hx-btn--primary">
+            <button type="submit" disabled={editingFiles} className="hx-btn hx-btn--primary">
               <SendIcon className="hx-icon-sm" />{saving ? t('Saving...') : isCreate ? t('Create') : t('Update')}
             </button>
           </div>
         </fieldset>
-
-        {additionalFiles.length ? (
-          <aside className="hx-edit-side">
-            <section className="hx-card hx-edit-section">
-              <h3 className="hx-block-title">{t('Additional Files')}</h3>
-              <ul className="hx-edit-file-list">
-                {additionalFiles.map((file) => <li key={file.name}>{file.name}</li>)}
-              </ul>
-            </section>
-          </aside>
-        ) : null}
       </form>
       {tagModalOpen && hints?.categories && (
         <ProblemTagPicker

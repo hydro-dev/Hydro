@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ContestInfoCard } from '../components/contest/contest-shell';
 import {
-  CheckIcon, FileIcon, FlagIcon, SendIcon, StarIcon, TrophyIcon,
+  CheckIcon, DownloadIcon, FlagIcon, SendIcon, StarIcon, TrophyIcon,
 } from '../components/icons';
 import { Link } from '../components/link';
 import { RecordStatusBadge } from '../components/record-status';
@@ -145,13 +145,11 @@ export default function ProblemDetail() {
                 <CheckIcon className="hx-icon-sm" />{t('View Solutions')}
               </Link>
             ) : null}
-            <Link
-              to="record_main"
-              query={{ pid, ...(tid ? { tid } : {}) }}
-              className="hx-btn hx-btn--ghost hx-btn--sm"
-            >
-              <FlagIcon className="hx-icon-sm" />{t('Submission Records')}
-            </Link>
+            {pdoc.additional_file?.length ? (
+              <Link to="problem_files" params={{ pid }} query={detailQuery} className="hx-btn hx-btn--ghost hx-btn--sm">
+                <DownloadIcon className="hx-icon-sm" />{t('Download Files')}
+              </Link>
+            ) : null}
           </div>
         </div>
         {isContest && tdoc?.pids?.length ? (
@@ -260,9 +258,6 @@ export default function ProblemDetail() {
                   <CheckIcon className="hx-icon-sm" />{t('Solutions')}{args.solutionCount !== undefined ? ` (${args.solutionCount})` : ''}
                 </Link>
               ) : null}
-              <Link to="problem_files" params={{ pid }} className="hx-side-nav-link">
-                <FileIcon className="hx-icon-sm" />{t('Files')}
-              </Link>
               <Link to="problem_statistics" params={{ pid }} className="hx-side-nav-link">
                 <TrophyIcon className="hx-icon-sm" />{t('Statistics')}
               </Link>

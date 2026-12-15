@@ -1,6 +1,16 @@
 {% import "components/nothing.html" as nothing with context %}
 {% extends "layout/basic.html" %}
 {% block content %}
+{% if tdoc %}
+<div class="row"><div class="columns"><div class="section">
+  <div class="section__header"><h1 class="section__title">{{ _('Additional Files') }}</h1></div>
+  <div class="section__body">
+    {% for file in additional_file %}
+      <p><a href="{{ url('problem_file_download', pid=pdoc.docId, filename=file.name, query={type:'additional_file', tid:tdoc.docId}) }}">{{ file.name }}</a></p>
+    {% endfor %}
+  </div>
+</div></div></div>
+{% else %}
 <div class="row">
   <div class="medium-5 columns" data-type="testdata">
     <div class="section">
@@ -88,4 +98,5 @@
     {% include "partials/problem_sidebar.html" %}
   </div>
 </div>
+{% endif %}
 {% endblock %}

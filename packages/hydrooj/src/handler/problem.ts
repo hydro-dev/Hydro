@@ -699,17 +699,22 @@ export class ProblemFilesHandler extends ProblemDetailHandler {
     @param('d', Types.CommaSeperatedArray, true)
     @param('sidebar', Types.Boolean)
     async get({ }, d = ['testdata', 'additional_file'], sidebar = false) {
-        if (this.tdoc) throw new ContestNotEndedError();
-        this.response.body.testdata = sortFiles(this.pdoc.data || []);
         this.response.body.additional_file = sortFiles(this.pdoc.additional_file || []);
+        this.response.template = 'problem_files.html';
+        if (this.tdoc) {
+            // Contest participants may download attachments, but never list test data here.
+            this.response.body.pdoc = pick(this.pdoc, ['docId', 'pid', 'title']);
+            return;
+        }
+        this.response.body.testdata = sortFiles(this.pdoc.data || []);
         this.response.body.reference = this.pdoc.reference;
         this.response.pjax = d.map((i) => ['partials/problem_files.html', { filetype: i, sidebar, can_edit: true }]);
         if (!sidebar) this.response.pjax.push(['partials/problem-sidebar-information.html', {}]);
-        this.response.template = 'problem_files.html';
     }
 
     async post() {
         if (this.args.operation === 'get_links') return;
+        if (this.tdoc) throw new ContestNotEndedError();
         if (this.pdoc.reference) throw new ProblemIsReferencedError('edit files');
         if (!this.user.own(this.pdoc, PERM.PERM_EDIT_PROBLEM_SELF)) this.checkPerm(PERM.PERM_EDIT_PROBLEM);
     }
@@ -717,7 +722,11 @@ export class ProblemFilesHandler extends ProblemDetailHandler {
     @post('files', Types.Set)
     @post('type', Types.Range(['testdata', 'additional_file']), true)
     async postGetLinks(domainId: string, files: Set<string>, type = 'testdata') {
-        if (type === 'testdata' && !this.user.own(this.pdoc)) {
+        if (type === 'additional_file') {
+            const available = new Set((this.pdoc.additional_file || []).map((file) => file.name));
+            if (!files.size || [...files].some((name) => !available.has(name))) throw new ValidationError('files');
+            this.response.body.pdoc = pick(this.pdoc, ['docId', 'pid', 'title']);
+        } else if (!this.user.own(this.pdoc)) {
             if (this.pdoc.reference) throw new ProblemIsReferencedError('download testdata.');
             if (!this.user.hasPriv(PRIV.PRIV_READ_PROBLEM_DATA)) this.checkPerm(PERM.PERM_READ_PROBLEM_DATA);
             if (this.tdoc && !contest.isDone(this.tdoc)) throw new ContestNotEndedError(this.tdoc.domainId, this.tdoc.docId);

@@ -52,7 +52,13 @@ export interface HiddenStatus {
   [key: string]: any;
 }
 
+export interface ProblemAttachment {
+  name: string;
+  size?: number;
+}
+
 export interface Pdoc {
+  additional_file?: ProblemAttachment[];
   docId: number;
   pid?: string;
   title: string;
