@@ -8,9 +8,9 @@
         "postinstall": "node -r @hydrooj/register install.ts"
     },
     "dependencies": {
-        "@xcpcio/board-app": "^0.93.0"
+        "@xcpcio/board-app": "^0.100.3"
     },
     "devDependencies": {
-        "@xcpcio/types": "^0.93.0"
+        "@xcpcio/types": "^0.100.3"
     }
 }

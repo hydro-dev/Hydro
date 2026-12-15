@@ -20,7 +20,7 @@
     "devDependencies": {
         "@types/diff": "^8.0.0",
         "@types/js-yaml": "^4.0.9",
-        "@types/lodash": "^4.17.27",
+        "@types/lodash": "^4.17.28",
         "sass": "^1.108.2"
     },
     "peerDependencies": {
