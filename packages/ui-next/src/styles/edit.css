@@ -26,17 +26,14 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.hx-edit-tag-picker {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--hx-line-soft);
+.hx-edit-tag-input {
+  display: flex;
+  gap: 8px;
 }
 
-.hx-edit-tag-picker h4 {
-  margin-bottom: 10px;
-  color: var(--hx-text-2);
-  font-size: 13.5px;
-  font-weight: 600;
+.hx-edit-tag-input .hx-input {
+  flex: 1;
+  min-width: 0;
 }
 
 fieldset.hx-edit-main {
@@ -194,20 +191,6 @@ fieldset.hx-edit-main {
   color: var(--hx-text-2);
   font-size: 12.5px;
   font-family: var(--hx-mono);
-}
-
-.hx-category-title-button {
-  border: none;
-  background: transparent;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-}
-
-.hx-category-chips button.hx-category-chip {
-  cursor: pointer;
-  background: #fff;
-  font-family: inherit;
 }
 
 @media (max-width: 1080px) {

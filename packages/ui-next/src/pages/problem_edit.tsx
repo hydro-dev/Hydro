@@ -1,6 +1,7 @@
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { PlusIcon, SendIcon } from '../components/icons';
 import { Link } from '../components/link';
+import { ProblemTagPicker } from '../components/problem-tag-picker';
 import { Tag } from '../components/ui';
 import { usePageData } from '../context/page-data';
 import { useBuildUrl } from '../hooks/use-build-url';
@@ -36,7 +37,8 @@ export default function ProblemEdit() {
   const [pid, setPid] = useState(pdoc?.pid || '');
   const [title, setTitle] = useState(pdoc?.title || '');
   const [hidden, setHidden] = useState(!!pdoc?.hidden);
-  const [tags, setTags] = useState((pdoc?.tag || []).join(', '));
+  const [tagModalOpen, setTagModalOpen] = useState(false);
+  const [tags, setTags] = useState<string>((pdoc?.tag || []).join(', '));
   const [difficulty, setDifficulty] = useState(
     pdoc?.difficulty !== undefined && pdoc?.difficulty !== null ? String(pdoc.difficulty) : '0',
   );
@@ -143,7 +145,7 @@ export default function ProblemEdit() {
   };
 
   useDocumentTitle(isCreate ? t('Create Problem') : `${t('Edit')} - ${pdoc?.title || ''}`);
-  const tagList = tags.split(',').map((tag) => tag.trim()).filter(Boolean);
+  const tagList = [...new Set(tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))];
 
   const updateStatement = (index: number, value: string) => {
     clearError(`entry${index}`);
@@ -156,15 +158,6 @@ export default function ProblemEdit() {
     setStatements((current) => [...current, { name: `${selectedLang}.md`, lang: selectedLang, content: '' }]);
     setNewLang('');
     setErrors({});
-  };
-
-  const toggleTag = (tag: string) => {
-    clearError('tag');
-    setTags((current) => {
-      const list = current.split(',').map((item) => item.trim()).filter(Boolean);
-      const next = list.includes(tag) ? list.filter((item) => item !== tag) : [...list, tag];
-      return next.join(', ');
-    });
   };
 
   return (
@@ -206,17 +199,30 @@ export default function ProblemEdit() {
                 <input name="title" className="hx-input" value={title} onChange={(event) => setTitle(event.target.value)} required />
                 {errorFor('title')}
               </label>
-              <label className="hx-field hx-edit-span-2">
-                <span>{t('Tags')}</span>
-                <input
-                  name="tag"
-                  className="hx-input"
-                  value={tags}
-                  onChange={(event) => setTags(event.target.value)}
-                  placeholder={t('Split by comma')}
-                />
+              <div className="hx-field hx-edit-field-full">
+                <label htmlFor="problem-tags">{t('Tags')}</label>
+                <div className="hx-edit-tag-input">
+                  <input
+                    id="problem-tags"
+                    name="tag"
+                    className="hx-input"
+                    value={tags}
+                    onChange={(event) => setTags(event.target.value)}
+                    placeholder={t('Split by comma')}
+                  />
+                  {hints?.categories?.length ? (
+                    <button type="button" className="hx-btn hx-btn--ghost" aria-haspopup="dialog" onClick={() => setTagModalOpen(true)}>
+                      {t('Select Tags')}{tagList.length ? ` (${tagList.length})` : ''}
+                    </button>
+                  ) : null}
+                </div>
                 {errorFor('tag')}
-              </label>
+                {tagList.length ? (
+                  <div className="hx-edit-tags">
+                    {tagList.map((tag) => <Tag key={tag} color="teal">{tag}</Tag>)}
+                  </div>
+                ) : null}
+              </div>
               <div className="hx-field hx-edit-field-full">
                 <span>{t('Difficulty')}</span>
                 <input type="hidden" name="difficulty" value={difficulty} />
@@ -243,43 +249,6 @@ export default function ProblemEdit() {
                 {errorFor('hidden')}
               </label>
             </div>
-            {tagList.length ? (
-              <div className="hx-edit-tags">
-                {tagList.map((tag) => <Tag key={tag} color="teal">{tag}</Tag>)}
-              </div>
-            ) : null}
-            {hints?.categories?.length ? (
-              <div className="hx-edit-tag-picker">
-                <h4>{t('Select Tags')}</h4>
-                <div className="hx-category-groups">
-                  {hints.categories.map(([category, children]) => (
-                    <div key={category} className="hx-category-group">
-                      <button
-                        type="button"
-                        className={`hx-category-title hx-category-title-button${tagList.includes(category) ? ' is-active' : ''}`}
-                        onClick={() => toggleTag(category)}
-                      >
-                        {category}
-                      </button>
-                      {children?.length ? (
-                        <div className="hx-category-chips">
-                          {children.map((child) => (
-                            <button
-                              key={child}
-                              type="button"
-                              className={`hx-category-chip${tagList.includes(child) ? ' is-active' : ''}`}
-                              onClick={() => toggleTag(child)}
-                            >
-                              {child}
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
           </section>
 
           <section className="hx-card hx-edit-section">
@@ -368,6 +337,18 @@ export default function ProblemEdit() {
           </aside>
         ) : null}
       </form>
+      {tagModalOpen && hints?.categories && (
+        <ProblemTagPicker
+          categories={hints.categories.map(([group, children]) => [group, [...new Set([group, ...children])]])}
+          selected={tagList}
+          onClose={() => setTagModalOpen(false)}
+          onConfirm={(next) => {
+            setTags(next.join(', '));
+            clearError('tag');
+            setTagModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

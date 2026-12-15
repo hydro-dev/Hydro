@@ -1,6 +1,7 @@
 import { type FormEvent, useMemo, useState } from 'react';
 import { PlusIcon, SearchIcon } from '../components/icons';
 import { Link } from '../components/link';
+import { ProblemTagPicker } from '../components/problem-tag-picker';
 import { RecordStatusBadge } from '../components/record-status';
 import { Empty, Pagination } from '../components/ui';
 import { usePageData } from '../context/page-data';
@@ -79,9 +80,6 @@ export default function ProblemMain() {
   const navigate = useNavigate();
   const filters = useMemo(() => parseQuery(qs), [qs]);
   const [tagModalOpen, setTagModalOpen] = useState(false);
-  const [tagDraft, setTagDraft] = useState<string[]>([]);
-  const [tagSearch, setTagSearch] = useState('');
-
   useDocumentTitle(t('Problems'));
 
   const countText = pcountRelation === 'eq'
@@ -114,19 +112,8 @@ export default function ProblemMain() {
   };
 
   const tagCategories = hints?.categories || [];
-  const tagKeyword = tagSearch.trim().toLowerCase();
   const selectedTags = filters.categories.filter((category) => !banks.includes(category));
-  const openTagModal = () => {
-    setTagDraft(selectedTags);
-    setTagSearch('');
-    setTagModalOpen(true);
-  };
-  const toggleDraftTag = (tag: string) => {
-    setTagDraft((previous) => (previous.includes(tag)
-      ? previous.filter((item) => item !== tag)
-      : [...previous, tag]));
-  };
-  const applyDraftTags = () => {
+  const applyDraftTags = (tagDraft: string[]) => {
     const bankTags = filters.categories.filter((category) => banks.includes(category));
     const query = queryFor({ categories: [...bankTags, ...tagDraft] });
     const searchQuery: Record<string, string> = {};
@@ -211,7 +198,7 @@ export default function ProblemMain() {
 
         <div className="hx-pf-row">
           {tagCategories.length ? (
-            <button type="button" className="hx-pf-tagbtn" onClick={openTagModal}>
+            <button type="button" className="hx-pf-tagbtn" onClick={() => setTagModalOpen(true)}>
               {selectedTags.length
                 ? t('Filter conditions ({0})', selectedTags.length)
                 : t('Filter conditions (algorithm / type)')}
@@ -255,85 +242,14 @@ export default function ProblemMain() {
         </div>
       </form>
 
-      {tagModalOpen ? (
-        <div
-          className="hx-tag-mask"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setTagModalOpen(false);
-          }}
-        >
-          <div className="hx-tag-modal" role="dialog" aria-modal="true" aria-label={t('Select Tags')}>
-            <div className="hx-tag-head">
-              <h3>{t('Select Tags')}</h3>
-              <button type="button" className="hx-tag-close" onClick={() => setTagModalOpen(false)} aria-label={t('Close')}>×</button>
-            </div>
-            <div className="hx-tag-toolbar">
-              <label className="hx-tag-search">
-                <input
-                  value={tagSearch}
-                  onChange={(event) => setTagSearch(event.target.value)}
-                  placeholder={t('Search all tags')}
-                />
-              </label>
-            </div>
-            <div className="hx-tag-body">
-              <div className="hx-tag-selected">
-                <div className="hx-tag-selected-title">{t('Selected tags')} (<b>{tagDraft.length}</b>)</div>
-                {tagDraft.length ? (
-                  <div className="hx-tag-selected-list">
-                    {tagDraft.map((tag) => (
-                      <span key={tag} className="hx-tag-selected-chip">
-                        {tag}
-                        <button
-                          type="button"
-                          className="hx-tag-selected-x"
-                          onClick={() => toggleDraftTag(tag)}
-                          aria-label={`${t('Remove')} ${tag}`}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                ) : <span className="hx-tag-empty">{t('No tags selected.')}</span>}
-              </div>
-              <div className="hx-tag-all">
-                {tagCategories.map(([group, children]) => {
-                  const tags = (children || []).filter((tag) => !tagKeyword || tag.toLowerCase().includes(tagKeyword));
-                  if (tagKeyword && !tags.length) return null;
-                  return (
-                    <div key={group} className="hx-tag-group">
-                      <div className="hx-tag-group-title">{group}</div>
-                      <div className="hx-tag-chips">
-                        {tags.length ? tags.map((tag) => {
-                          const active = tagDraft.includes(tag);
-                          return (
-                            <button
-                              key={tag}
-                              type="button"
-                              className={`hx-tag-chip${active ? ' is-active' : ''}`}
-                              onClick={() => toggleDraftTag(tag)}
-                            >
-                              {tag}
-                            </button>
-                          );
-                        }) : <span className="hx-tag-empty">{t('No tags in this group.')}</span>}
-                      </div>
-                    </div>
-                  );
-                })}
-                {tagKeyword && !tagCategories.some(([, children]) => (children || [])
-                  .some((tag) => tag.toLowerCase().includes(tagKeyword))) ? (
-                    <span className="hx-tag-empty">{t('No matching tags')}</span>
-                  ) : null}
-              </div>
-            </div>
-            <div className="hx-tag-foot">
-              <button type="button" className="hx-btn hx-btn--primary" onClick={applyDraftTags}>{t('Confirm')}</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {tagModalOpen && (
+        <ProblemTagPicker
+          categories={tagCategories}
+          selected={selectedTags}
+          onClose={() => setTagModalOpen(false)}
+          onConfirm={applyDraftTags}
+        />
+      )}
 
       <section className="hx-plist">
         {pdocs.length ? (

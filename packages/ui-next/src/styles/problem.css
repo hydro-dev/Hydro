@@ -179,13 +179,16 @@
   color: var(--hx-brand);
 }
 
-.hx-tag-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.hx-tag-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(16, 24, 40, 0.24);
+}
+
+.hx-tag-dialog::backdrop {
   background: rgba(17, 24, 39, 0.45);
 }
 
@@ -196,9 +199,7 @@
   max-width: 92vw;
   max-height: 86vh;
   overflow: hidden;
-  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 24px 64px rgba(16, 24, 40, 0.24);
 }
 
 .hx-tag-head {
