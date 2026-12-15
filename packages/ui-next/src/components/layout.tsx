@@ -6,7 +6,7 @@ import { t } from '../i18n';
 import { rootUserClass } from '../utils/user';
 import {
   BookIcon, ChevronLeftIcon, FlagIcon, HomeIcon,
-  LoginIcon, MenuIcon, TrophyIcon, UserIcon,
+  LoginIcon, MenuIcon, SettingsIcon, TrophyIcon, UserIcon,
 } from './icons';
 import { Link } from './link';
 import { Avatar } from './ui';
@@ -53,7 +53,7 @@ const NAV: NavItem[] = [
 const COLLAPSE_KEY = 'ui-next/sidebar-collapsed';
 
 export default function DefaultLayout({ children }: React.PropsWithChildren) {
-  const { name, template, url } = usePageData();
+  const { name, template, url, args } = usePageData();
   const user = useUserContext() as any;
   const buildUrl = useBuildUrl();
   const [collapsed, setCollapsed] = useState(() => {
@@ -153,6 +153,12 @@ export default function DefaultLayout({ children }: React.PropsWithChildren) {
             })}
           </nav>
           <div className="hx-sidebar-bottom">
+            {args.uiHints?.canManageUsers ? (
+              <a href={buildUrl('manage_user_priv')} className={`hx-sidebar-link${name === 'manage_user_priv' ? ' is-active' : ''}`} title={t('User Management')}>
+                <SettingsIcon className="hx-sidebar-icon" />
+                <span>{t('User Management')}</span>
+              </a>
+            ) : null}
             {loggedIn ? (
               <Link to="user_detail" params={{ uid: user._id }} className="hx-sidebar-link" title={t('My Profile')}>
                 <UserIcon className="hx-sidebar-icon" />

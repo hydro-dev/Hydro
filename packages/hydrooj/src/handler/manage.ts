@@ -1,7 +1,7 @@
 import { exec } from 'child_process';
 import { inspect } from 'util';
 import * as yaml from 'js-yaml';
-import { omit } from 'lodash';
+import { escapeRegExp, omit } from 'lodash';
 import Schema from 'schemastery';
 import {
     CannotEditSuperAdminError, NotLaunchedByPM2Error, UserNotFoundError, ValidationError,
@@ -9,12 +9,14 @@ import {
 import { Logger } from '../logger';
 import { PRIV, STATUS } from '../model/builtin';
 import domain from '../model/domain';
+import * as oplog from '../model/oplog';
 import record from '../model/record';
 import * as setting from '../model/setting';
 import system from '../model/system';
-import user from '../model/user';
+import token from '../model/token';
+import user, { deleteUserCache } from '../model/user';
 import {
-    ConnectionHandler, Handler, param, requireSudo, Types,
+    ConnectionHandler, Handler, param, post, requireSudo, Types,
 } from '../service/server';
 import { JudgeResultCallbackContext } from './judge';
 
@@ -313,40 +315,95 @@ class SystemUserImportHandler extends SystemHandler {
 const Priv = omit(PRIV, ['PRIV_DEFAULT', 'PRIV_NEVER', 'PRIV_NONE', 'PRIV_ALL']);
 const allPriv = Math.sum(Object.values(Priv));
 
+const userPageSize = 30;
+
 class SystemUserPrivHandler extends SystemHandler {
+    async prepare() {
+        await super.prepare();
+        if (this.request.method === 'post') this.checkSameOrigin();
+    }
+
     @requireSudo
     @param('extraIgnore', Types.NumericArray, true)
-    async get({ }, extraIgnore: number[] = []) {
+    @param('page', Types.PositiveInt, true)
+    @param('q', Types.ShortString, true)
+    @param('sort', Types.Range(['uid', 'regat', 'loginat']), true)
+    @param('order', Types.Range(['asc', 'desc']), true)
+    @param('status', Types.Range(['all', 'admin', 'banned', 'custom']), true)
+    async get({ }, extraIgnore: number[] = [], requestedPage = 1, q = '', sort = 'uid', order = 'asc', status = 'all') {
         const defaultPriv = system.get('default.priv');
-        const udocs = await user.getMulti({
-            _id: { $gte: -1000, $ne: 1 }, priv: { $nin: [0, defaultPriv, ...extraIgnore] },
-        }).limit(1000).sort({ _id: 1 }).toArray();
-        const banudocs = await user.getMulti({ _id: { $gte: -1000, $ne: 1 }, priv: 0 }).limit(1000).sort({ _id: 1 }).toArray();
+        const canViewSecrets = this.user.hasPriv(PRIV.PRIV_VIEW_USER_SECRET);
+        const fields = ['uname', 'priv', 'regat', 'loginat', 'avatar', 'displayName'];
+        if (canViewSecrets) fields.push('mail', 'loginip');
+        const keyword = q.trim();
+        const pattern = new RegExp(escapeRegExp(keyword), 'i');
+        const filter = {
+            _id: { $gt: 0 },
+            ...(extraIgnore.length ? { $and: [{ priv: { $nin: extraIgnore } }] } : {}),
+            ...(status === 'admin' ? { priv: PRIV.PRIV_ALL } : {}),
+            ...(status === 'banned' ? { priv: PRIV.PRIV_NONE } : {}),
+            ...(status === 'custom' ? { priv: { $nin: [defaultPriv, PRIV.PRIV_NONE, PRIV.PRIV_ALL] } } : {}),
+            ...(keyword ? { $or: [
+                ...(/^\d+$/.test(keyword) ? [{ _id: Number(keyword) }] : []),
+                { uname: pattern }, { displayName: pattern },
+                ...(canViewSecrets ? [{ mail: pattern }] : []),
+            ] } : {}),
+        };
+        const total = await user.coll.countDocuments(filter);
+        const upcount = Math.max(1, Math.ceil(total / userPageSize));
+        const page = Math.min(requestedPage, upcount);
+        const direction = order === 'desc' ? -1 : 1;
+        const udocs = await user.getMulti(filter, fields)
+            .sort({ [sort === 'uid' ? '_id' : sort]: direction, _id: direction })
+            .skip((page - 1) * userPageSize).limit(userPageSize).toArray();
         this.response.body = {
-            udocs: [...udocs, ...banudocs],
-            defaultPriv,
-            Priv,
+            udocs, defaultPriv, Priv, total, page, upcount, q: keyword, sort, order, status, canViewSecrets,
+            canManageAdmins: this.user.priv === PRIV.PRIV_ALL, operatorId: this.user._id,
+            canResetPassword: canViewSecrets && !!system.get('smtp.user'),
         };
         this.response.pjax = 'partials/manage_user_priv.html';
         this.response.template = 'manage_user_priv.html';
     }
 
     @requireSudo
-    @param('uid', Types.Int)
-    @param('priv', Types.UnsignedInt)
-    @param('system', Types.Boolean)
-    async post(domainId: string, uid: number, priv: number, editSystem: boolean) {
-        if (!editSystem) {
-            const udoc = await user.getById(domainId, uid);
-            if (!udoc) throw new UserNotFoundError(uid);
-            if (udoc.priv === -1 || priv === -1 || priv === allPriv) throw new CannotEditSuperAdminError();
-            await user.setPriv(uid, priv);
-        } else {
-            const defaultPriv = system.get('default.priv');
+    @post('uid', Types.NumericArray)
+    @post('priv', Types.UnsignedInt)
+    @post('system', Types.Boolean)
+    @post('mode', Types.Range(['ban', 'unban', 'revoke']), true)
+    async post(domainId: string, ids: number[], priv: number, editSystem: boolean, mode = '') {
+        const defaultPriv = system.get('default.priv');
+        if (priv >= allPriv || (priv & allPriv) !== priv) throw new CannotEditSuperAdminError();
+        if (editSystem) {
+            if (mode || !priv || defaultPriv <= 0) throw new ValidationError('priv');
             await user.coll.updateMany({ priv: defaultPriv }, { $set: { priv } });
             await system.set('default.priv', priv);
             this.ctx.broadcast('user/delcache', true);
+            this.back();
+            return;
         }
+        const uids = [...new Set(ids)];
+        const revoke = mode === 'revoke';
+        const batch = mode === 'ban' || mode === 'unban';
+        if (!uids.length || uids.length > (batch ? userPageSize : 1)
+            || uids.some((uid) => !Number.isSafeInteger(uid) || uid <= 1 || uid === this.user._id)) {
+            throw new ValidationError('uid');
+        }
+        if (revoke && this.user.priv !== PRIV.PRIV_ALL) throw new CannotEditSuperAdminError();
+        if (mode && priv !== (mode === 'ban' ? PRIV.PRIV_NONE : defaultPriv)) throw new ValidationError('priv');
+        const targets = await user.getMulti({ _id: { $in: uids } }, ['uname', 'mail', 'priv']).toArray();
+        if (targets.length !== uids.length) throw new UserNotFoundError(uids.join(','));
+        for (const target of targets) {
+            if ((target.priv === PRIV.PRIV_ALL) !== revoke) throw new CannotEditSuperAdminError();
+            if (batch && (target.priv === PRIV.PRIV_NONE) !== (mode === 'unban')) throw new ValidationError('uid');
+        }
+        await Promise.all(targets.map(async (target) => {
+            const uid = target._id;
+            const updated = await user.coll.updateOne({ _id: uid, priv: target.priv }, { $set: { priv } });
+            if (!updated.matchedCount) throw new ValidationError('priv');
+            deleteUserCache(target);
+            if (priv === PRIV.PRIV_NONE || revoke) await token.delByUid(uid);
+            await oplog.log(this, revoke ? 'user.revokeSuperAdmin' : 'user.setPriv', { uid, previousPriv: target.priv, priv });
+        }));
         this.back();
     }
 }

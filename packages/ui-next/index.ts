@@ -323,6 +323,7 @@ function buildUiHints(handler: any, template: string, body: Record<string, any>)
     const hints: Record<string, any> = {};
     const isLoggedIn = handler.user?.hasPriv(PRIV.PRIV_USER_PROFILE) ?? false;
     hints.isLoggedIn = isLoggedIn;
+    hints.canManageUsers = handler.user?.hasPriv(PRIV.PRIV_EDIT_SYSTEM) ?? false;
     const isContest = template.startsWith('contest_');
     if (template === 'contest_main.html') {
         hints.canCreateContest = handler.user?.hasPerm(PERM.PERM_CREATE_CONTEST) ?? false;

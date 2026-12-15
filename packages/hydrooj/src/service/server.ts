@@ -10,7 +10,7 @@ import {
 } from '@hydrooj/framework';
 import { errorMessage, Time } from '@hydrooj/utils';
 import { Context } from '../context';
-import { PermissionError, PrivilegeError } from '../error';
+import { ForbiddenError, PermissionError, PrivilegeError } from '../error';
 import type { DomainDoc } from '../interface';
 import { Logger } from '../logger';
 import { PERM, PRIV } from '../model/builtin';
@@ -74,6 +74,15 @@ export function requireSudo(target: any, funcName: string, obj: any) {
 
 export class Handler extends HandlerOriginal {
     domain: DomainDoc;
+
+    checkSameOrigin() {
+        const { origin } = this.request.headers;
+        if (!origin
+            || ![`https://${this.request.host}`, `http://${this.request.host}`].includes(origin)
+            || (this.request.headers['sec-fetch-site'] && this.request.headers['sec-fetch-site'] !== 'same-origin')) {
+            throw new ForbiddenError();
+        }
+    }
 }
 export class ConnectionHandler extends ConnectionHandlerOriginal {
     domain: DomainDoc;

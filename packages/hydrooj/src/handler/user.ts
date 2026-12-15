@@ -27,7 +27,7 @@ import system from '../model/system';
 import token from '../model/token';
 import user, { deleteUserCache } from '../model/user';
 import {
-    Handler, param, post, Query, Types,
+    Handler, param, post, Query, requireSudo, route, Types,
 } from '../service/server';
 
 async function successfulAuth(this: Handler, udoc: User) {
@@ -402,6 +402,37 @@ class UserLostPassWithCodeHandler extends Handler {
     }
 }
 
+function canGrantSuperAdmin(operator: User, target: User) {
+    return operator.priv === PRIV.PRIV_ALL && target._id > 1 && operator._id !== target._id
+        && target.priv !== PRIV.PRIV_ALL && target.hasPriv(PRIV.PRIV_USER_PROFILE);
+}
+
+class GrantSuperAdminHandler extends Handler {
+    async prepare() {
+        this.checkSameOrigin();
+        if (this.user.priv !== PRIV.PRIV_ALL) throw new ForbiddenError();
+    }
+
+    @requireSudo
+    @route('uid', Types.PositiveInt)
+    @post('confirmUid', Types.PositiveInt)
+    async post(domainId: string, uid: number, confirmUid: number) {
+        const target = await user.getById(domainId, uid);
+        if (!target) throw new UserNotFoundError(uid);
+        if (uid !== confirmUid || !canGrantSuperAdmin(this.user, target)) throw new ForbiddenError();
+        // Do not overwrite a concurrent ban or privilege change.
+        const previous = await user.coll.findOneAndUpdate(
+            { _id: uid, priv: target.priv },
+            { $set: { priv: PRIV.PRIV_ALL } },
+            { returnDocument: 'before' },
+        );
+        if (!previous) throw new ForbiddenError();
+        deleteUserCache(previous);
+        await oplog.log(this, 'user.grantSuperAdmin', { uid, previousPriv: previous.priv });
+        this.response.redirect = this.url('user_detail', { uid });
+    }
+}
+
 class UserDetailHandler extends Handler {
     @param('uid', Types.Int)
     async get(domainId: string, uid: number) {
@@ -437,6 +468,8 @@ class UserDetailHandler extends Handler {
         this.response.template = 'user_detail.html';
         this.response.body = {
             isSelfProfile, udoc, sdoc, pdocs, tags, tdocs,
+            canGrantSuperAdmin: canGrantSuperAdmin(this.user, udoc),
+            isSuperAdmin: this.user.priv === PRIV.PRIV_ALL && udoc.priv === PRIV.PRIV_ALL,
         };
         if (this.user.hasPerm(PERM.PERM_VIEW_PROBLEM_SOLUTION)) {
             const psdocs = await SolutionModel.getByUser(domainId, uid).limit(10).toArray();
@@ -644,6 +677,7 @@ export async function apply(ctx: Context) {
     ctx.Route('user_lostpass', '/lostpass', UserLostPassHandler);
     ctx.Route('user_lostpass_with_code', '/lostpass/:code', UserLostPassWithCodeHandler);
     ctx.Route('user_delete', '/user/delete', UserDeleteHandler, PRIV.PRIV_USER_PROFILE);
+    ctx.Route('user_grant_super_admin', '/user/:uid/grant-super-admin', GrantSuperAdminHandler, PRIV.PRIV_ALL);
     ctx.Route('user_detail', '/user/:uid', UserDetailHandler);
     if (system.get('server.contestmode')) {
         ctx.Route('contest_mode', '/contestmode', ContestModeHandler, PRIV.PRIV_EDIT_SYSTEM);

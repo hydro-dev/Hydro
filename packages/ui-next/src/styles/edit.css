@@ -39,6 +39,19 @@
   font-weight: 600;
 }
 
+fieldset.hx-edit-main {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hx-edit-page .hx-edit-error {
+  display: block;
+  color: var(--hx-danger);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 .hx-edit-main,
 .hx-edit-side {
   display: flex;

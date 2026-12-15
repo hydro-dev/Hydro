@@ -36,6 +36,18 @@
               {% if udoc._id != 1 and not udoc.hasPriv(PRIV.PRIV_USER_PROFILE) %}
                 <p>{{ _('This user was banned.') }}</p>
               {% endif %}
+              {% if isSuperAdmin %}
+                <p>{{ _('Super administrator') }}</p>
+              {% elif canGrantSuperAdmin %}
+                <details>
+                  <summary>{{ _('Grant super admin') }}</summary>
+                  <form method="post" action="{{ url('user_grant_super_admin', uid=udoc._id) }}">
+                    <p>{{ _('Grant {0} (UID {1}) full administrative access to all domains?').format(udoc.uname, udoc._id) }}</p>
+                    <input type="hidden" name="confirmUid" value="{{ udoc._id }}">
+                    <button type="submit" class="button small">{{ _('Confirm') }}</button>
+                  </form>
+                </details>
+              {% endif %}
               <div class="profile-header__contact-bar">
               {% if isSelfProfile %}
                 <a class="profile-header__contact-item" href="{{ url('home_settings', category='account') }}" data-tooltip="{{ _('Edit Profile') }}">

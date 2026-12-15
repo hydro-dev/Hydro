@@ -6,7 +6,6 @@ let injectionData: Record<string, any> = {};
 if (injectionEl) {
   try {
     injectionData = JSON.parse(injectionEl.textContent!);
-    console.log('[RJOI] initial data:', injectionData);
   } catch (e) {
     console.error('[RJOI] Failed to parse injection data:', e);
   }

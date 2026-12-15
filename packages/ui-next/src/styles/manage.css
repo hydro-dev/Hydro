@@ -87,3 +87,28 @@
 .hx-user-priv-actions form {
   display: inline-flex;
 }
+
+.hx-user-filters,
+.hx-user-batch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hx-user-filters .hx-select {
+  width: auto;
+}
+
+.hx-user-batch {
+  padding: 12px 16px;
+  background: var(--hx-brand-soft);
+}
+
+.hx-user-manage-list .hx-table {
+  white-space: nowrap;
+}
+
+.hx-user-manage-list .hx-pagination {
+  margin: 16px;
+}

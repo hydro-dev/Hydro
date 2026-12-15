@@ -1,4 +1,5 @@
 {% extends "manage_base.html" %}
+{% import "components/paginator.html" as paginator with context %}
 {% block manage_content %}
 <div style="display: none" class="dialog__body--set-priv">
   <div>
@@ -71,6 +72,7 @@
       </thead>
       {% include "partials/manage_user_priv.html" %}
     </table>
+    {{ paginator.render(page, upcount) }}
   </div>
 </div>
 {% endblock %}

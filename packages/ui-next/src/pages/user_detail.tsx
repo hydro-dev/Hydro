@@ -5,6 +5,7 @@ import { Link } from '../components/link';
 import { Markdown } from '../components/markdown';
 import { Avatar, Empty, Tag } from '../components/ui';
 import { usePageData } from '../context/page-data';
+import { useBuildUrl } from '../hooks/use-build-url';
 import { useDocumentTitle } from '../hooks/use-document-title';
 import { t } from '../i18n';
 import type {
@@ -15,6 +16,8 @@ import { rootUserClass } from '../utils/user';
 
 interface UserDetailArgs {
   isSelfProfile?: boolean;
+  canGrantSuperAdmin?: boolean;
+  isSuperAdmin?: boolean;
   udoc: UserDoc;
   sdoc?: { updateAt?: string } | null;
   pdocs?: Pdoc[];
@@ -36,6 +39,7 @@ export default function UserDetail() {
   const {
     udoc, sdoc, pdocs = [], tags = [], tdocs = [], psdocs = [], pdict = {}, uiHints,
   } = args;
+  const buildUrl = useBuildUrl();
   const isSelf = !!args.isSelfProfile;
   const avatarUrl = uiHints?.user?.avatarUrl || udoc.avatarUrl;
   const displayName = udoc.displayName && udoc.displayName !== udoc.uname
@@ -64,6 +68,21 @@ export default function UserDetail() {
               {t('Solved {0} problems, RP: {1} (No. {2})', udoc.nAccept || 0, Math.round(Number(udoc.rp) || 0), udoc.rank || '?')}
             </p>
             <div className="hx-user-hero-actions">
+              {args.isSuperAdmin ? <Tag color="orange">{t('Super administrator')}</Tag> : null}
+              {args.canGrantSuperAdmin ? (
+                <form
+                  method="post"
+                  action={buildUrl('user_grant_super_admin', { uid: udoc._id })}
+                  onSubmit={(event) => {
+                    if (!window.confirm(t('Grant {0} (UID {1}) full administrative access to all domains?', udoc.uname, udoc._id))) {
+                      event.preventDefault();
+                    }
+                  }}
+                >
+                  <input type="hidden" name="confirmUid" value={udoc._id} />
+                  <button type="submit" className="hx-btn hx-btn--ghost hx-btn--sm">{t('Grant super admin')}</button>
+                </form>
+              ) : null}
               {isSelf ? (
                 <Link to="home_settings" params={{ category: 'account' }} className="hx-btn hx-btn--primary hx-btn--sm">
                   <EditIcon className="hx-icon-sm" />{t('Edit Profile')}

@@ -998,3 +998,7 @@ You've already claimed this homework.: 您已认领过该作业。
 You've already voted.: 您已经投过票。
 Your permission: 您的权限
 Your role: 您的角色
+
+'Grant super admin': 设为超管
+'Super administrator': 全站超管
+'Grant {0} (UID {1}) full administrative access to all domains?': '确认将 {0}（UID {1}）设为全站超管？该用户将获得所有域的完整管理权限。'

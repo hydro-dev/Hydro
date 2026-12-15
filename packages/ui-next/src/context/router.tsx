@@ -85,7 +85,6 @@ export const RouterProvider: React.FC<React.PropsWithChildren> = ({ children }) 
           const body = await res.json();
           const pageName = res.headers.get('x-hydro-page') || '';
           const template = res.headers.get('x-hydro-template') || '';
-          console.log('[RJOI] data from', reqUrl, 'received:', body, 'pageName:', pageName);
 
           if (gen !== genRef.current) return false;
 
