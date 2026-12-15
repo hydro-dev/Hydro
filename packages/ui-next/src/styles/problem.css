@@ -160,6 +160,8 @@
   background: #e8eef8;
 }
 
+.hx-difficulty-pill span,
+.hx-difficulty-label,
 .hx-pf-chip--diff span {
   font-weight: 700;
 }

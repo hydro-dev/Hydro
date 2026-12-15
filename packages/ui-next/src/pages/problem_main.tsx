@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { PlusIcon, SearchIcon } from '../components/icons';
 import { Link } from '../components/link';
 import { ProblemTagPicker } from '../components/problem-tag-picker';
@@ -122,7 +122,7 @@ export default function ProblemMain() {
     setTagModalOpen(false);
     navigate(buildUrl('problem_main', {}, searchQuery));
   };
-  const selectedChips: { key: string, label: string, query: Record<string, string | undefined> }[] = [];
+  const selectedChips: { key: string, label: ReactNode, query: Record<string, string | undefined> }[] = [];
   for (const namespace of filters.namespaces) {
     selectedChips.push({
       key: `namespace:${namespace}`,
@@ -133,7 +133,7 @@ export default function ProblemMain() {
   for (const level of filters.difficulties) {
     selectedChips.push({
       key: `difficulty:${level}`,
-      label: `${t('Difficulty')}: ${difficultyLabel(level)}`,
+      label: <span className="hx-difficulty-label">{t('Difficulty')}: {difficultyLabel(level)}</span>,
       query: queryFor({ difficulties: filters.difficulties.filter((item) => item !== level) }),
     });
   }
