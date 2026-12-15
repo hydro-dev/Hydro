@@ -87,7 +87,7 @@ function AttachmentList({ pdoc, tdoc, additional_file: files = [] }: FilesArgs) 
         {error && <p className="hx-edit-error" role="alert">{error}</p>}
         {files.length ? (
           <>
-            <label className="hx-checkbox hx-attachment-row">
+            <label className="hx-attachment-row">
               <input
                 type="checkbox"
                 disabled={busy}
@@ -100,7 +100,7 @@ function AttachmentList({ pdoc, tdoc, additional_file: files = [] }: FilesArgs) 
               {t('Select all')}
             </label>
             {files.map((file) => (
-              <label key={file.name} className="hx-checkbox hx-attachment-row">
+              <label key={file.name} className="hx-attachment-row">
                 <input
                   type="checkbox"
                   disabled={busy}
