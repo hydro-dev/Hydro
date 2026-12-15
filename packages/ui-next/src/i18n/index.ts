@@ -92,6 +92,7 @@ const FALLBACK: Record<string, string> = {
   Live: '进行中',
   Ready: '即将开始',
   Done: '已结束',
+  '{0} (Hidden)': '{0}（隐藏）',
   'Scoreboard (Hidden)': '排行榜（隐藏）',
   'Starred Users': '收藏选手',
   'All Users': '全部选手',

@@ -276,7 +276,9 @@ export default function ProblemMain() {
                   </span>
                   <span className="hx-pt-pid">{pid}</span>
                   <span className="hx-pt-name">
-                    <Link to="problem_detail" params={{ pid }}>{pdoc.title}</Link>
+                    <Link to="problem_detail" params={{ pid }} className={pdoc.hidden ? 'hx-pt-hidden-title' : undefined}>
+                      {pdoc.hidden ? t('{0} (Hidden)', pdoc.title) : pdoc.title}
+                    </Link>
                   </span>
                   <span className="hx-pt-tags">
                     {pdoc.tag?.slice(0, 4).map((tag) => (

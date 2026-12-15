@@ -569,6 +569,10 @@
   font-size: 15px;
 }
 
+.hx-pt-name a.hx-pt-hidden-title {
+  color: #6b7280;
+}
+
 .hx-pt-name a:hover {
   text-decoration: underline;
 }
