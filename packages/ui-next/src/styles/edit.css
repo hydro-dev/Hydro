@@ -26,6 +26,23 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.hx-edit-custom-tags summary {
+  cursor: pointer;
+  color: var(--hx-text-2);
+  font-size: 12px;
+}
+
+.hx-edit-custom-tags .hx-input {
+  margin-top: 6px;
+}
+
+.hx-edit-page button.hx-pf-selchip-x {
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .hx-edit-tag-input {
   display: flex;
   gap: 8px;

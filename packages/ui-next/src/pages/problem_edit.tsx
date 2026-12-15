@@ -148,6 +148,24 @@ export default function ProblemEdit() {
 
   useDocumentTitle(isCreate ? t('Create Problem') : `${t('Edit')} - ${pdoc?.title || ''}`);
   const tagList = [...new Set(tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))];
+  const categories = hints?.categories || [];
+  const useFilterPicker = isCreate && categories.length > 0;
+  const tagInput = (
+    <input
+      id="problem-tags"
+      name="tag"
+      className="hx-input"
+      aria-label={t('Tags')}
+      value={tags}
+      onChange={(event) => setTags(event.target.value)}
+      placeholder={t('Split by comma')}
+    />
+  );
+  const applyTags = (next: string[]) => {
+    setTags(next.join(', '));
+    clearError('tag');
+    setTagModalOpen(false);
+  };
 
   const updateStatement = (index: number, value: string) => {
     clearError(`entry${index}`);
@@ -202,28 +220,49 @@ export default function ProblemEdit() {
                 {errorFor('title')}
               </label>
               <div className="hx-field hx-edit-field-full">
-                <label htmlFor="problem-tags">{t('Tags')}</label>
-                <div className="hx-edit-tag-input">
-                  <input
-                    id="problem-tags"
-                    name="tag"
-                    className="hx-input"
-                    value={tags}
-                    onChange={(event) => setTags(event.target.value)}
-                    placeholder={t('Split by comma')}
-                  />
-                  {hints?.categories?.length ? (
-                    <button type="button" className="hx-btn hx-btn--ghost" aria-haspopup="dialog" onClick={() => setTagModalOpen(true)}>
-                      {t('Select Tags')}{tagList.length ? ` (${tagList.length})` : ''}
-                    </button>
-                  ) : null}
-                </div>
+                {useFilterPicker ? (
+                  <>
+                    <span>{t('Tags')}</span>
+                    <div className="hx-pf-chips">
+                      <button type="button" className="hx-pf-tagbtn" aria-haspopup="dialog" onClick={() => setTagModalOpen(true)}>
+                        {tagList.length ? t('Filter conditions ({0})', tagList.length) : t('Filter conditions (algorithm / type)')}
+                      </button>
+                      {tagList.map((tag) => (
+                        <span className="hx-pf-selchip" key={tag}>
+                          {tag}
+                          <button
+                            type="button"
+                            className="hx-pf-selchip-x"
+                            aria-label={`${t('Remove')} ${tag}`}
+                            onClick={() => applyTags(tagList.filter((item) => item !== tag))}
+                          >×</button>
+                        </span>
+                      ))}
+                    </div>
+                    <details className="hx-edit-custom-tags">
+                      <summary>{t('Enter tags manually')}</summary>
+                      {tagInput}
+                    </details>
+                  </>
+                ) : (
+                  <>
+                    <label htmlFor="problem-tags">{t('Tags')}</label>
+                    <div className="hx-edit-tag-input">
+                      {tagInput}
+                      {categories.length ? (
+                        <button type="button" className="hx-btn hx-btn--ghost" aria-haspopup="dialog" onClick={() => setTagModalOpen(true)}>
+                          {t('Select Tags')}{tagList.length ? ` (${tagList.length})` : ''}
+                        </button>
+                      ) : null}
+                    </div>
+                    {tagList.length ? (
+                      <div className="hx-edit-tags">
+                        {tagList.map((tag) => <Tag key={tag} color="teal">{tag}</Tag>)}
+                      </div>
+                    ) : null}
+                  </>
+                )}
                 {errorFor('tag')}
-                {tagList.length ? (
-                  <div className="hx-edit-tags">
-                    {tagList.map((tag) => <Tag key={tag} color="teal">{tag}</Tag>)}
-                  </div>
-                ) : null}
               </div>
               <div className="hx-field hx-edit-field-full">
                 <span>{t('Difficulty')}</span>
@@ -338,16 +377,12 @@ export default function ProblemEdit() {
           </div>
         </fieldset>
       </form>
-      {tagModalOpen && hints?.categories && (
+      {tagModalOpen && (
         <ProblemTagPicker
-          categories={hints.categories.map(([group, children]) => [group, [...new Set([group, ...children])]])}
+          categories={isCreate ? categories : categories.map(([group, children]) => [group, [...new Set([group, ...children])]])}
           selected={tagList}
           onClose={() => setTagModalOpen(false)}
-          onConfirm={(next) => {
-            setTags(next.join(', '));
-            clearError('tag');
-            setTagModalOpen(false);
-          }}
+          onConfirm={applyTags}
         />
       )}
     </div>

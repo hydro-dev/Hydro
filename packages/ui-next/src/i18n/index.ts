@@ -200,6 +200,7 @@ const FALLBACK: Record<string, string> = {
   Keyword: '关键词',
   'Filter conditions (algorithm / type)': '筛选条件（算法/类型）',
   'Filter conditions ({0})': '筛选条件（{0}）',
+  'Enter tags manually': '手动输入标签',
   'Select Tags': '选择标签',
   'Selected tags': '已选标签',
   'Search all tags': '搜索全部标签',
