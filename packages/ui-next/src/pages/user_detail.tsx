@@ -74,6 +74,7 @@ export default function UserDetail() {
                   method="post"
                   action={buildUrl('user_grant_super_admin', { uid: udoc._id })}
                   onSubmit={(event) => {
+                    // eslint-disable-next-line no-alert
                     if (!window.confirm(t('Grant {0} (UID {1}) full administrative access to all domains?', udoc.uname, udoc._id))) {
                       event.preventDefault();
                     }

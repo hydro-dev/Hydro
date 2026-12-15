@@ -26,12 +26,6 @@ interface ManageUserPrivArgs {
   status: string;
 }
 
-export default function ManageUserPriv() {
-  const args = usePageData().args as unknown as ManageUserPrivArgs;
-  useDocumentTitle(t('User Management'));
-  return <UserList key={JSON.stringify([args.q, args.sort, args.order, args.status, args.page])} {...args} />;
-}
-
 function UserList({
   udocs, defaultPriv, Priv, operatorId, canManageAdmins, canViewSecrets, canResetPassword,
   total, page, upcount, q, sort, order, status,
@@ -46,10 +40,14 @@ function UserList({
   const chosen = eligible.filter((u) => selected.includes(u._id));
 
   const change = (users: UserDoc[], value: number, label: string, mode = '') => (
-    <form method="post" action={action} onSubmit={(event) => {
-      const names = users.map((u) => `${u.uname} (#${u._id})`).join(', ');
-      if (!window.confirm(t('Confirm {0} for {1}?', label, names))) event.preventDefault();
-    }}>
+    <form
+      method="post"
+      action={action}
+      onSubmit={(event) => {
+        const names = users.map((u) => `${u.uname} (#${u._id})`).join(', ');
+        // eslint-disable-next-line no-alert
+        if (!window.confirm(t('Confirm {0} for {1}?', label, names))) event.preventDefault();
+      }}>
       <input type="hidden" name="uid" value={users.map((u) => u._id).join(',')} />
       <input type="hidden" name="priv" value={value} />
       {mode && <input type="hidden" name="mode" value={mode} />}
@@ -67,7 +65,12 @@ function UserList({
         <form method="get" action={action} className="hx-user-filters">
           <label className="hx-search hx-search--sm">
             <SearchIcon className="hx-search-icon" />
-            <input name="q" type="search" defaultValue={q} maxLength={255} aria-label={t('Search')}
+            <input
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={255}
+              aria-label={t('Search')}
               placeholder={canViewSecrets ? t('UID, username or email') : t('Search UID or username...')} />
           </label>
           <select className="hx-select hx-select--sm" name="status" defaultValue={status} aria-label={t('Privilege')}>
@@ -100,7 +103,9 @@ function UserList({
             <div className="hx-user-priv-grid">
               {Object.entries(Priv).map(([name, value]) => (
                 <label key={name} className="hx-checkbox hx-user-priv-item">
-                  <input type="checkbox" checked={(priv & value) === value}
+                  <input
+                    type="checkbox"
+                    checked={(priv & value) === value}
                     onChange={(event) => setPriv(event.target.checked ? priv | value : priv & ~value)} />
                   <span>{t(name)} <code>{value}</code></span>
                 </label>
@@ -118,8 +123,11 @@ function UserList({
                   </>
                 )}
                 {canManageAdmins && (active.priv & Priv.PRIV_USER_PROFILE) !== 0 && (
-                  <form method="post" action={buildUrl('user_grant_super_admin', { uid: active._id })}
+                  <form
+                    method="post"
+                    action={buildUrl('user_grant_super_admin', { uid: active._id })}
                     onSubmit={(event) => {
+                      // eslint-disable-next-line no-alert
                       if (!window.confirm(t('Grant {0} (UID {1}) full administrative access to all domains?', active.uname, active._id))) {
                         event.preventDefault();
                       }
@@ -129,9 +137,13 @@ function UserList({
                   </form>
                 )}
                 {canViewSecrets && active.mail && active.priv !== 0 && (
-                  <form method="post" action={buildUrl('user_lostpass')} onSubmit={(event) => {
-                    if (!window.confirm(t('Send a password reset email to {0}?', active.mail))) event.preventDefault();
-                  }}>
+                  <form
+                    method="post"
+                    action={buildUrl('user_lostpass')}
+                    onSubmit={(event) => {
+                    // eslint-disable-next-line no-alert
+                      if (!window.confirm(t('Send a password reset email to {0}?', active.mail))) event.preventDefault();
+                    }}>
                     <input type="hidden" name="mail" value={active.mail} />
                     <button type="submit" className="hx-btn hx-btn--ghost hx-btn--sm" disabled={!canResetPassword}>
                       {canResetPassword ? t('Send password reset email') : t('Mail service not configured')}
@@ -158,7 +170,10 @@ function UserList({
             <table className="hx-table">
               <thead>
                 <tr>
-                  <th><input type="checkbox" aria-label={t('Select current page')} disabled={!eligible.length}
+                  <th><input
+                    type="checkbox"
+                    aria-label={t('Select current page')}
+                    disabled={!eligible.length}
                     checked={!!eligible.length && chosen.length === eligible.length}
                     onChange={(event) => setSelected(event.target.checked ? eligible.map((u) => u._id) : [])} /></th>
                   <th>UID</th>
@@ -173,8 +188,12 @@ function UserList({
               <tbody>
                 {udocs.map((u) => (
                   <tr key={u._id}>
-                    <td><input type="checkbox" aria-label={u.uname} disabled={!eligible.includes(u)}
-                      checked={selected.includes(u._id)} onChange={(event) => setSelected(event.target.checked
+                    <td><input
+                      type="checkbox"
+                      aria-label={u.uname}
+                      disabled={!eligible.includes(u)}
+                      checked={selected.includes(u._id)}
+                      onChange={(event) => setSelected(event.target.checked
                         ? [...selected, u._id] : selected.filter((id) => id !== u._id))} /></td>
                     <td>{u._id}</td>
                     <td>
@@ -192,11 +211,14 @@ function UserList({
                     {canViewSecrets && <td>{u.loginip || '–'}</td>}
                     <td>
                       {!protectedUser(u) && (u.priv !== -1 || canManageAdmins) && (
-                        <button type="button" className="hx-btn hx-btn--ghost hx-btn--xs" onClick={() => {
-                          setActive(u);
-                          setPriv(u.priv);
-                          requestAnimationFrame(() => document.querySelector('.hx-user-priv-editor')?.scrollIntoView({ block: 'center' }));
-                        }}>{t('Edit')}</button>
+                        <button
+                          type="button"
+                          className="hx-btn hx-btn--ghost hx-btn--xs"
+                          onClick={() => {
+                            setActive(u);
+                            setPriv(u.priv);
+                            requestAnimationFrame(() => document.querySelector('.hx-user-priv-editor')?.scrollIntoView({ block: 'center' }));
+                          }}>{t('Edit')}</button>
                       )}
                     </td>
                   </tr>
@@ -209,4 +231,10 @@ function UserList({
       </section>
     </div>
   );
+}
+
+export default function ManageUserPriv() {
+  const args = usePageData().args as unknown as ManageUserPrivArgs;
+  useDocumentTitle(t('User Management'));
+  return <UserList key={JSON.stringify([args.q, args.sort, args.order, args.status, args.page])} {...args} />;
 }

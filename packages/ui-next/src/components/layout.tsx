@@ -154,7 +154,11 @@ export default function DefaultLayout({ children }: React.PropsWithChildren) {
           </nav>
           <div className="hx-sidebar-bottom">
             {args.uiHints?.canManageUsers ? (
-              <a href={buildUrl('manage_user_priv')} className={`hx-sidebar-link${name === 'manage_user_priv' ? ' is-active' : ''}`} title={t('User Management')}>
+              <a
+                href={buildUrl('manage_user_priv')}
+                className={`hx-sidebar-link${name === 'manage_user_priv' ? ' is-active' : ''}`}
+                title={t('User Management')}
+              >
                 <SettingsIcon className="hx-sidebar-icon" />
                 <span>{t('User Management')}</span>
               </a>

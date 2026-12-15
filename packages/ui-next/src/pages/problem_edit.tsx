@@ -181,7 +181,11 @@ export default function ProblemEdit() {
         ) : null}
       </section>
 
-      <form ref={form} noValidate method="post" action={action}
+      <form
+        ref={form}
+        noValidate
+        method="post"
+        action={action}
         className={`hx-edit-layout${additionalFiles.length ? '' : ' hx-edit-layout--full'}`}
         onSubmit={save}
         onChange={(event) => {
