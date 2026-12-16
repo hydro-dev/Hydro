@@ -49,7 +49,7 @@ async function successfulAuth(this: Handler, udoc: User) {
     }
 }
 
-const safeRedirect = (redirect: string, fallback: string) => (redirect && /^\/[^/]/.test(redirect)) ? redirect : fallback;
+const safeRedirect = (redirect: string, fallback: string) => (redirect && /^\/(?:[^/]|$)/.test(redirect)) ? redirect : fallback;
 
 class UserLoginHandler extends Handler {
     noCheckPermView = true;
