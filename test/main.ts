@@ -62,6 +62,40 @@ describe('App', () => {
         await agent.get('/api/user?args={"id":2}&projection=uname').expect({ uname: 'root' });
     });
 
+    it('Login redirect', { timeout: 300000 }, async () => {
+        const referer = 'http://127.0.0.1:8888/p';
+        // eslint-disable-next-line no-loop-func
+        const cases: [string, boolean][] = [
+            ['/', true],
+            ['/p', true],
+            ['/p/1?x=1', true],
+            ['/login?next=//evil.com', true],
+            ['//evil.com', false],
+            ['/\\evil.com', false],
+            ['https://evil.com', false],
+            ['\\evil.com', false],
+            ['evil.com', false],
+            ['/x\rSet-Cookie:1', false],
+            ['/x\nSet-Cookie:1', false],
+            ['/x\tSet-Cookie:1', false],
+        ];
+        for (const [redirect, allowed] of cases) {
+            // eslint-disable-next-line no-await-in-loop
+            await agent.post(`/login?redirect=${encodeURIComponent(redirect)}`)
+                .set('Referer', referer)
+                .send({ uname: Root.username, password: Root.password })
+                .expect(302)
+                .then((res) => {
+                    assert.strictEqual(res.headers.location, allowed ? redirect : referer, `redirect=${redirect}`);
+                });
+            // eslint-disable-next-line no-await-in-loop
+            await agent.get('/logout').catch(() => { });
+            // rate limit: user_login_id 5 operations in 60 seconds
+            // eslint-disable-next-line no-await-in-loop
+            await new Promise((resolve) => setTimeout(resolve, 15000));
+        }
+    });
+
     // TODO add more tests
 
     const results: Record<string, autocannon.Result> = {};

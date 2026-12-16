@@ -49,7 +49,10 @@ async function successfulAuth(this: Handler, udoc: User) {
     }
 }
 
-const safeRedirect = (redirect: string, fallback: string) => (redirect && /^\/[^/]/.test(redirect)) ? redirect : fallback;
+// Only same-site redirects are allowed: must start with "/" but not "//" (protocol-relative)
+// or "/\" (some browsers treat it as protocol-relative too); backslashes and control
+// characters (e.g. CR/LF) are rejected to avoid header injection and open redirects.
+const safeRedirect = (redirect: string, fallback: string) => (redirect && /^\/(?!\/|\\)[^\x00-\x1f\\]*$/.test(redirect) ? redirect : fallback);
 
 class UserLoginHandler extends Handler {
     noCheckPermView = true;
