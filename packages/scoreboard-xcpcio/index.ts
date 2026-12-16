@@ -167,8 +167,19 @@ export async function apply(ctx: Context, config: ReturnType<typeof Config>) {
                 end_time: Math.floor(tdoc.endAt.getTime() / 1000),
                 frozen_time: tdoc.lockAt ? Math.floor((tdoc.endAt.getTime() - tdoc.lockAt.getTime()) / 1000) : 0,
                 penalty: 1200,
-                problem_quantity: tdoc.pids.length,
-                problem_id: tdoc.pids.map((i, idx) => getAlphabeticId(idx)),
+                problems: tdoc.pids.map((pid, idx) => {
+                    const color = tdoc.balloon?.[pid];
+                    return {
+                        id: `${idx}`,
+                        label: getAlphabeticId(idx),
+                        ...(color ? {
+                            balloon_color: {
+                                color: '#000',
+                                background_color: typeof color === 'string' ? color : color.color,
+                            },
+                        } : {}),
+                    };
+                }),
                 group: {
                     official: '正式队伍',
                     unofficial: '打星队伍',
@@ -182,12 +193,6 @@ export async function apply(ctx: Context, config: ReturnType<typeof Config>) {
                     pending: true,
                 },
                 medal: (cfg.preset || 'ICPC').toLowerCase(),
-                balloon_color: tdoc.balloon
-                    ? tdoc.pids.filter((i) => tdoc.balloon[i]).map((i) => ({
-                        color: '#000',
-                        background_color: typeof tdoc.balloon[i] === 'string' ? tdoc.balloon[i] : tdoc.balloon[i].color,
-                    }))
-                    : [],
                 logo: {
                     preset: cfg.preset || 'ICPC',
                 },
