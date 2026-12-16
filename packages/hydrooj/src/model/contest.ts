@@ -675,14 +675,14 @@ const homework = buildContestRule({
             const exceedSeconds = Math.floor(
                 (jdoc.rid.getTimestamp().getTime() - tdoc.penaltySince.getTime()) / 1000,
             );
-            if (exceedSeconds < 0) return rate * jdoc.score;
+            if (exceedSeconds < 0) return Math.round(rate * jdoc.score);
             let coefficient = 1;
             const keys = Object.keys(tdoc.penaltyRules).map(Number.parseFloat).sort((a, b) => a - b);
             for (const i of keys) {
                 if (i * 3600 <= exceedSeconds) coefficient = tdoc.penaltyRules[i];
                 else break;
             }
-            return rate * jdoc.score * coefficient;
+            return Math.round(rate * jdoc.score * coefficient);
         }
         const detail = [];
         for (const j in effective) {
@@ -800,7 +800,7 @@ const homework = buildContestRule({
         return row;
     },
     async scoreboard(config, _, tdoc, pdict, cursor) {
-        const rankedTsdocs = await db.ranked(cursor, (a, b) => a.score === b.score);
+        const rankedTsdocs = await db.ranked(cursor, (a, b) => (a.penaltyScore || 0) === (b.penaltyScore || 0) && (a.time || 0) === (b.time || 0));
         const uids = rankedTsdocs.map(([, tsdoc]) => tsdoc.uid);
         const udict = await getScoreboardUdict(tdoc, rankedTsdocs, uids, config.showDisplayName);
         const columns = await this.scoreboardHeader(config, _, tdoc, pdict);
@@ -813,7 +813,7 @@ const homework = buildContestRule({
         return [rows, udict];
     },
     async ranked(tdoc, cursor) {
-        return await db.ranked(cursor, (a, b) => a.score === b.score);
+        return await db.ranked(cursor, (a, b) => (a.penaltyScore || 0) === (b.penaltyScore || 0) && (a.time || 0) === (b.time || 0));
     },
 });
 
