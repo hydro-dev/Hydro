@@ -296,8 +296,9 @@ class HomeSecurityHandler extends Handler {
     }
 
     getAuthnHost() {
-        return system.get('authn.host') && this.request.hostname.includes(system.get('authn.host'))
-            ? system.get('authn.host') : this.request.hostname;
+        const host = system.get('authn.host');
+        return host && (this.request.hostname === host || this.request.hostname.endsWith(`.${host}`))
+            ? host : this.request.hostname;
     }
 
     @requireSudo
@@ -331,7 +332,7 @@ class HomeSecurityHandler extends Handler {
         const verification = await verifyRegistrationResponse({
             response: this.args.result,
             expectedChallenge: this.session.webauthnVerify,
-            expectedOrigin: this.request.headers.origin,
+            expectedOrigin: [`https://${this.request.hostname}`, `http://${this.request.hostname}`],
             expectedRPID: this.getAuthnHost(),
         }).catch(() => { throw new ValidationError('verify'); });
         if (!verification.verified) throw new ValidationError('verify');
