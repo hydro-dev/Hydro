@@ -65,7 +65,8 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
     async subscribe(payload: any) {
         const accept = [];
         const reject = [];
-        const session = payload.credential
+        // credential must be a plain string: passing an object here would inject mongo operators into the token query
+        const session = typeof payload.credential === 'string' && payload.credential
             ? await TokenModel.get(payload.credential, TokenModel.TYPE_SESSION)
             : null;
         const op = payload.operation || '';
