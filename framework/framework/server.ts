@@ -20,7 +20,7 @@ import base from './base';
 import * as decorators from './decorators';
 import {
     CsrfTokenError, HydroError, InvalidOperationError,
-    MethodNotAllowedError, NotFoundError, UserFacingError,
+    MethodNotAllowedError, NotFoundError, UserFacingError, ValidationError,
 } from './error';
 import type { KnownHandlers } from './interface';
 import { Router } from './router';
@@ -705,11 +705,14 @@ ${c.response.status} ${endTime - startTime}ms ${c.response.length}`);
                         payload = JSON.parse(e.data.toString());
                     } catch (err) {
                         await clean(err);
+                        return;
                     }
                     try {
                         await h.message?.(payload);
                     } catch (err) {
-                        logger.error(err);
+                        if (err instanceof ValidationError) {
+                            logger.warn('Invalid websocket message on %s: %s', h.request.path, err.params[2] || err.params[0]);
+                        } else logger.error(err);
                     }
                 };
             } else ctx.body = stream;

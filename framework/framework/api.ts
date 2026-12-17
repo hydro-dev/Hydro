@@ -1,6 +1,6 @@
 import { Context, Service } from 'cordis';
 import Schema from 'schemastery';
-import { param } from './decorators';
+import { param, validate } from './decorators';
 import { BadRequestError, MethodNotAllowedError, NotFoundError } from './error';
 import { } from './interface';
 import { ConnectionHandler, Handler } from './server';
@@ -219,6 +219,12 @@ export class ApiHandler extends Handler {
     }
 }
 
+const RpcMessageSchema = Schema.object({
+    op: Schema.string().required(),
+    args: Schema.any(),
+    projection: Schema.any(),
+});
+
 export class ApiConnectionHandler extends ConnectionHandler {
     dispose: () => Promise<void> | void;
     isRpc: boolean;
@@ -244,15 +250,9 @@ export class ApiConnectionHandler extends ConnectionHandler {
         );
     }
 
-    async message(message) {
+    @validate(RpcMessageSchema)
+    async message(message: ReturnType<typeof RpcMessageSchema>) {
         if (!this.isRpc) throw new BadRequestError('Only RPC operations are supported');
-        if (typeof message === 'string') {
-            try {
-                message = JSON.parse(message);
-            } catch (e) {
-                throw new BadRequestError('Invalid message');
-            }
-        }
         if (!APIS[message.op]) throw new BadRequestError(`Invalid API operation: ${message.op}`);
         if (APIS[message.op].type !== 'Subscription') {
             throw new BadRequestError('Only subscription operations are supported');
