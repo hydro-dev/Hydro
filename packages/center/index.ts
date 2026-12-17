@@ -1,6 +1,6 @@
 import assert from 'assert';
 import crypto from 'crypto-js';
-import { lt } from 'semver';
+import { lt, satisfies } from 'semver';
 import {
     db, definePlugin, ForbiddenError, Handler, post, Types, yaml,
 } from 'hydrooj';
@@ -24,6 +24,7 @@ const safeLt = (a: string, b: string) => {
 declare module 'hydrooj' {
     interface Collections {
         dataReport: any;
+        shutdown: any;
     }
     interface EventMap {
         'center/report': (thisArg: DataReportHandler, installId: string, old: any, payload: any) => void;
@@ -31,6 +32,7 @@ declare module 'hydrooj' {
 }
 
 const coll = db.collection('dataReport');
+const collShutdown = db.collection('shutdown');
 
 class DataReportHandler extends Handler {
     noCheckPermView = true;
@@ -95,6 +97,15 @@ class DataReportHandler extends Handler {
         // TODO deliver messages
         this.response.body = { code: 0 };
         if (old?.notification) this.response.body.notification = old?.notification;
+        const rules = await collShutdown.find().toArray();
+        const rule = rules.find((r) => {
+            try {
+                return satisfies(payload.version, r._id);
+            } catch (e) {
+                return false;
+            }
+        });
+        if (rule) this.response.body.shutdown = rule.reason || true;
     }
 }
 

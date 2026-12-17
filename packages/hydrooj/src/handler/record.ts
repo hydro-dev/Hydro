@@ -343,6 +343,7 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
 
     async message(msg: { rids: string[] }) {
         if (!(msg.rids instanceof Array)) return;
+        if (msg.rids.length > system.get('pagination.record') * 2) return;
         const rids = msg.rids.map((id) => new ObjectId(id));
         const rdocs = await record.getMulti(this.args.domainId, { _id: { $in: rids } })
             .project<RecordDoc>(buildProjection(record.PROJECTION_LIST)).toArray();
