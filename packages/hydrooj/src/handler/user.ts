@@ -89,7 +89,7 @@ class UserLoginHandler extends Handler {
         }
         await Promise.all([
             this.limitRate('user_login', 60, 30),
-            this.limitRate('user_login_id', 60, 5, uname),
+            this.limitRate('user_login_id', 60, 5, uname.toLowerCase()),
             oplog.log(this, 'user.login', { redirect }),
         ]);
         if (udoc.tfa || udoc.authn) {
@@ -229,7 +229,7 @@ class UserWebauthnHandler extends Handler {
                 }
             }
             await this.limitRate('user_login', 60, 30);
-            await this.limitRate('user_login_id', 60, 5, String(loginUdoc._id));
+            await this.limitRate('user_login_id', 60, 5, loginUdoc.uname.toLowerCase());
             if (!loginUdoc.hasPriv(PRIV.PRIV_USER_PROFILE)) throw new BlacklistedError(loginUdoc.uname, loginUdoc.banReason);
             await oplog.log(this, 'user.login', { redirect });
             await successfulAuth.call(this, loginUdoc);
