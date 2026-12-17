@@ -2,6 +2,7 @@ import type { Next } from 'koa';
 import { cloneDeep, omit } from 'lodash';
 import type { KoaContext } from '@hydrooj/framework';
 import { randomPick, Time } from '@hydrooj/utils';
+import { InvalidTokenError } from '../../error';
 import { PERM } from '../../model/builtin';
 import domain from '../../model/domain';
 import system from '../../model/system';
@@ -39,11 +40,15 @@ export default async (ctx: KoaContext, next: Next) => {
     ctx.HydroContext.UiContext = UiContext;
     ctx.HydroContext.domain = domainInfo;
     ctx.HydroContext.args = args;
+    const wsQuery = ctx.HydroContext.request.websocket ? ctx.query : {};
+    const ticket = typeof wsQuery.ticket === 'string' ? wsQuery.ticket : '';
+    const ticketSession = ticket ? await token.getSessionByWsTicket(ticket) : null;
+    if (ticket && !ticketSession) ctx.pendingError ||= new InvalidTokenError(token.TYPE_TEXTS[token.TYPE_WS_TICKET]);
     const header = ctx.request.headers.authorization;
     const sid = header
         ? header.split(' ')[1] // Accept bearer token
-        : ctx.cookies.get('sid') || ctx.query.sid; // FIXME maybe a better way for shared conn?
-    const session = sid ? await token.get(sid instanceof Array ? sid[0] : sid, token.TYPE_SESSION) : null;
+        : ctx.cookies.get('sid') || wsQuery.sid;
+    const session = ticketSession || (sid ? await token.get(sid instanceof Array ? sid[0] : sid, token.TYPE_SESSION) : null);
     ctx.session = Object.create(session || { uid: 0, scope: PERM.PERM_ALL.toString() });
     await next();
     const request = ctx.HydroContext.request;
@@ -65,7 +70,7 @@ export default async (ctx: KoaContext, next: Next) => {
     if (!request.websocket) {
         const options: any = {
             expires: new Date(Date.now() + expireSeconds * 1000),
-            httpOnly: false,
+            httpOnly: true,
         };
         if (system.get('session.domain') && ctx.request.secure && ctx.request.host.endsWith(system.get('session.domain'))) {
             options.domain = system.get('session.domain');

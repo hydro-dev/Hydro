@@ -14,6 +14,7 @@ class TokenModel {
     static TYPE_EXPORT = 6;
     static TYPE_IMPORT = 7;
     static TYPE_WEBAUTHN = 8;
+    static TYPE_WS_TICKET = 9;
     static TYPE_TEXTS = {
         [TokenModel.TYPE_SESSION]: 'Session',
         [TokenModel.TYPE_REGISTRATION]: 'Registration',
@@ -23,6 +24,7 @@ class TokenModel {
         [TokenModel.TYPE_EXPORT]: 'Export',
         [TokenModel.TYPE_IMPORT]: 'Import',
         [TokenModel.TYPE_WEBAUTHN]: 'WebAuthn',
+        [TokenModel.TYPE_WS_TICKET]: 'WebSocket Ticket',
     };
 
     static async add(
@@ -74,6 +76,17 @@ class TokenModel {
     static async del(tokenId: string, tokenType: number) {
         const result = await TokenModel.coll.deleteOne({ _id: tokenId, tokenType });
         return !!result.deletedCount;
+    }
+
+    static async createWsTicket(sessionId: string) {
+        const [ticket] = await TokenModel.add(TokenModel.TYPE_WS_TICKET, 60, { session: sessionId });
+        return ticket;
+    }
+
+    static async getSessionByWsTicket(ticket: string) {
+        const tdoc = await TokenModel.get(ticket, TokenModel.TYPE_WS_TICKET);
+        if (!tdoc || tdoc.expireAt < new Date()) return null;
+        return await TokenModel.get(tdoc.session, TokenModel.TYPE_SESSION);
     }
 
     static async createOrUpdate(

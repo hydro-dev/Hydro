@@ -508,6 +508,7 @@ ${c.response.status} ${endTime - startTime}ms ${c.response.length}`);
                 if (manager.accept(socket, request, KoaContext)) return;
             }
             socket.close();
+            socket.resume();
         });
     }
 
@@ -731,7 +732,14 @@ ${c.response.status} ${endTime - startTime}ms ${c.response.length}`);
             }
         } catch (e) {
             // error during initialization (prepare, hooks)
-            await clean(unwrapAggregateError(e));
+            try {
+                await clean(unwrapAggregateError(e));
+            } finally {
+                if (layer) {
+                    conn.onmessage = null;
+                    conn.resume();
+                }
+            }
         }
     }
 

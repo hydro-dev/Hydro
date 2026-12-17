@@ -4,7 +4,7 @@ import { ForbiddenError } from '../error';
 import SystemModel from '../model/system';
 import TokenModel from '../model/token';
 import UserModel from '../model/user';
-import { ConnectionHandler, validate } from '../service/server';
+import { ConnectionHandler, Handler, validate } from '../service/server';
 import { Logger } from '../utils';
 
 const logger = new Logger('connection');
@@ -79,7 +79,7 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
         const accept = [];
         const reject = [];
         const session = payload.credential
-            ? await TokenModel.get(payload.credential, TokenModel.TYPE_SESSION)
+            ? await TokenModel.getSessionByWsTicket(payload.credential) || await TokenModel.get(payload.credential, TokenModel.TYPE_SESSION)
             : null;
         const op = payload.operation || '';
         if (op === 'resume' && !this.privileged) {
@@ -121,6 +121,15 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
     }
 }
 
+class WebsocketTicketHandler extends Handler {
+    noCheckPermView = true;
+
+    async post() {
+        this.response.body = { ticket: this.user._id ? await TokenModel.createWsTicket(this.session._id) : null };
+    }
+}
+
 export function apply(ctx: Context) {
+    ctx.Route('websocket_ticket', '/ws-ticket', WebsocketTicketHandler);
     ctx.Connection('websocket_gateway', '/websocket', WebsocketEventsConnectionManagerHandler);
 }
