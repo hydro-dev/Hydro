@@ -113,7 +113,7 @@ export default new NamedPage('user_detail', () => {
     if (loaded) return;
     loaded = true;
     try {
-      const contributions = await request.get(`/user/${container.dataset.uid}/activity`);
+      const contributions = await request.get(`/d/${UiContext.domainId}/user/${container.dataset.uid}/activity`);
       render(contributions);
     } catch (e) {
       loaded = false;
