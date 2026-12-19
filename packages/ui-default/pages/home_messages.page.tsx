@@ -42,6 +42,7 @@ const page = new NamedPage('home_messages', () => {
 
   async function mountComponent() {
     const { default: WebSocket } = await import('../components/socket');
+    const { subscribeChannels } = await import('../components/socket/ticket');
     const { default: MessagePadApp } = await import('../components/messagepad');
     const { default: MessagePadReducer } = await import('../components/messagepad/reducers');
     const { Provider, store } = await loadReactRedux(MessagePadReducer);
@@ -51,13 +52,8 @@ const page = new NamedPage('home_messages', () => {
     ctx.plugin(MessagePadService, { store, WebSocket });
 
     const sock = new WebSocket(`${UiContext.ws_prefix}websocket`);
-    sock.onopen = () => {
-      sock.send(JSON.stringify({
-        operation: 'subscribe',
-        request_id: Math.random().toString(16).substring(2),
-        credential: document.cookie.split('sid=')[1].split(';')[0],
-        channels: ['message'],
-      }));
+    sock.onopen = async (conn) => {
+      if (!await subscribeChannels(conn, ['message'])) sock.close();
     };
     sock.onmessage = (message) => {
       const msg = JSON.parse(message.data);

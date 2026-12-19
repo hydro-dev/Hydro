@@ -2,16 +2,16 @@
 /// <reference lib="webworker" />
 import ReconnectingWebsocket from 'reconnecting-websocket';
 import { FLAG_I18N, FLAG_INFO } from 'vj/constant/message';
+import { subscribeChannels } from '../socket/ticket';
+
 declare const self: SharedWorkerGlobalScope;
 
 console.log('SharedWorker init');
 
-let conn: ReconnectingWebsocket;
-let lcookie: string;
+let conn: ReconnectingWebsocket | null = null;
 const ports: Set<MessagePort> = new Set();
 interface RequestInitSharedConnPayload {
   type: 'conn';
-  cookie: string;
   path: string;
 }
 interface RequestAckPayload {
@@ -62,35 +62,33 @@ function onMessage(message: any) {
   }, 3000);
 }
 
-function initConn(path: string, port: MessagePort, cookie: any) {
+function initConn(path: string, port: MessagePort) {
   ports.add(port);
   console.log('Init connection');
-  lcookie = cookie.split('sid=')[1].split(';')[0];
   if (conn) return;
   const url = new URL(path, location.origin);
-  conn = new ReconnectingWebsocket(url.toString().replace('http', 'ws'));
-  conn.onopen = () => {
+  const sock = new ReconnectingWebsocket(url.toString().replace('http', 'ws'));
+  conn = sock;
+  sock.onopen = async () => {
     console.log('Connected');
     broadcastMsg({ type: 'open' });
-    conn.send(JSON.stringify({
-      operation: 'subscribe',
-      request_id: Math.random().toString(16).substring(2),
-      credential: lcookie,
-      channels: ['message'],
-    }));
+    if (await subscribeChannels(sock, ['message'])) return;
+    // Not logged in, let the next page open a new connection
+    sock.close();
+    if (conn === sock) conn = null;
   };
-  conn.onerror = () => broadcastMsg({ type: 'error' });
-  conn.onclose = (ev) => broadcastMsg({ type: 'close', error: ev.reason });
-  conn.onmessage = (message) => {
+  sock.onerror = () => broadcastMsg({ type: 'error' });
+  sock.onclose = (ev) => broadcastMsg({ type: 'close', error: ev.reason });
+  sock.onmessage = (message) => {
     if (process.env.NODE_ENV !== 'production') console.log('SharedWorker.port.onmessage: ', message);
     if (message.data === 'ping') {
-      conn.send('pong');
+      sock.send('pong');
       return;
     }
     const payload = JSON.parse(message.data);
     if (['PermissionError', 'PrivilegeError'].includes(payload.error)) {
       broadcastMsg({ type: 'close', error: payload.error });
-      conn.close();
+      sock.close();
     } else if (payload.operation === 'event') {
       onMessage(payload.payload);
     }
@@ -101,7 +99,7 @@ self.onconnect = function (e) {
   const port = e.ports[0];
 
   port.addEventListener('message', (msg: { data: RequestPayload }) => {
-    if (msg.data.type === 'conn') initConn(msg.data.path, port, msg.data.cookie);
+    if (msg.data.type === 'conn') initConn(msg.data.path, port);
     if (msg.data.type === 'ack') ack[msg.data.id]?.(msg.data.payload);
     if (msg.data.type === 'unload') ports.delete(port);
   });

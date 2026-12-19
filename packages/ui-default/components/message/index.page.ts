@@ -7,6 +7,7 @@ import {
 import { AutoloadPage } from 'vj/misc/Page';
 import { i18n, tpl } from 'vj/utils';
 import Sock from '../socket';
+import { subscribeChannels } from '../socket/ticket';
 
 let previous: VjNotification;
 const processI18n = (msg) => {
@@ -72,7 +73,7 @@ const initWorkerMode = (endpoint) => {
   window.addEventListener('beforeunload', () => {
     worker.port.postMessage({ type: 'unload' });
   });
-  worker.port.postMessage({ type: 'conn', path: endpoint, cookie: document.cookie });
+  worker.port.postMessage({ type: 'conn', path: endpoint });
   worker.port.onmessage = async (message) => {
     if (process.env.NODE_ENV !== 'production') console.log('onmessage: ', message);
     const { payload, type } = message.data;
@@ -135,13 +136,8 @@ const messagePage = new AutoloadPage('messagePage', (pagename) => {
     localStorage.setItem('page.master', selfId);
     const masterChannel = new BroadcastChannel('hydro-messages');
     const sock = new Sock(endpoint);
-    sock.onopen = () => {
-      sock.send(JSON.stringify({
-        operation: 'subscribe',
-        request_id: Math.random().toString(16).substring(2),
-        credential: document.cookie.split('sid=')[1].split(';')[0],
-        channels: ['message'],
-      }));
+    sock.onopen = async (conn) => {
+      if (!await subscribeChannels(conn, ['message'])) sock.close();
     };
     sock.onmessage = async (message) => {
       const payload = JSON.parse(message.data);

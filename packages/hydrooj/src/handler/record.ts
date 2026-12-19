@@ -2,6 +2,7 @@ import {
     omit, pick, throttle, uniqBy,
 } from 'lodash';
 import { Filter, ObjectId } from 'mongodb';
+import Schema from 'schemastery';
 import {
     ContestNotFoundError, HackRejudgeFailedError,
     PermissionError, PretestRejudgeFailedError, ProblemConfigError,
@@ -18,7 +19,7 @@ import system from '../model/system';
 import TaskModel from '../model/task';
 import user from '../model/user';
 import {
-    ConnectionHandler, param, subscribe, Types,
+    ConnectionHandler, param, subscribe, Types, validate,
 } from '../service/server';
 import { buildProjection, Time } from '../utils';
 import { ContestDetailBaseHandler } from './contest';
@@ -262,6 +263,10 @@ export class RecordDetailHandler extends ContestDetailBaseHandler {
     }
 }
 
+const RecordMainMessageSchema = Schema.object({
+    rids: Schema.array(Schema.string().pattern(/^[0-9a-f]{24}$/i).required()),
+});
+
 export class RecordMainConnectionHandler extends ConnectionHandler {
     all = false;
     allDomain = false;
@@ -341,8 +346,10 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
         this.throttleQueueClear = throttle(this.queueClear, 100, { trailing: true });
     }
 
-    async message(msg: { rids: string[] }) {
-        if (!(msg.rids instanceof Array)) return;
+    @validate(RecordMainMessageSchema)
+    async message(msg: ReturnType<typeof RecordMainMessageSchema>) {
+        if (!msg.rids.length) return;
+        if (msg.rids.length > system.get('pagination.record') * 2) return;
         const rids = msg.rids.map((id) => new ObjectId(id));
         const rdocs = await record.getMulti(this.args.domainId, { _id: { $in: rids } })
             .project<RecordDoc>(buildProjection(record.PROJECTION_LIST)).toArray();

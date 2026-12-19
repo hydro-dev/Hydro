@@ -20,7 +20,7 @@
         "semver": "^7.8.6",
         "shell-quote": "^1.12.0",
         "superagent": "^10.4.2",
-        "ws": "^8.23.1"
+        "ws": "^8.23.2"
     },
     "preferUnplugged": true,
     "license": "AGPL-3.0-or-later",

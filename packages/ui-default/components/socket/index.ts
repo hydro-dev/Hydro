@@ -1,21 +1,31 @@
 import ReconnectingWebSocket from 'reconnecting-websocket';
 import { Shorty } from 'shorty.js';
+import { waitForTicket } from './ticket';
 
 export default class Sock {
   sock: ReconnectingWebSocket;
   interval: NodeJS.Timeout;
+  private closed = false;
 
   constructor(public url: string, nocookie = false, shorty = false) {
     const i = new URL(url, window.location.href);
     if (shorty) {
       i.searchParams.append('shorty', 'on');
     }
-    if (i.host !== window.location.host && !nocookie && document.cookie.includes('sid=')) {
-      i.searchParams.append('sid', document.cookie.split('sid=')[1].split(';')[0]);
-    }
     i.protocol = i.protocol.replace('http', 'ws');
     this.url = i.toString();
-    this.sock = new ReconnectingWebSocket(this.url, [], {
+    const needTicket = i.host !== window.location.host && !nocookie && UserContext._id;
+    const getUrl = async () => {
+      const target = new URL(this.url);
+      const ticket = await waitForTicket(() => !this.closed);
+      if (ticket) target.searchParams.set('ticket', ticket);
+      else if (!this.closed) {
+        this.close();
+        this.onclose?.(4000, 'Not logged in');
+      }
+      return target.toString();
+    };
+    this.sock = new ReconnectingWebSocket(needTicket ? getUrl : this.url, [], {
       maxReconnectionDelay: 10000,
       maxRetries: 100,
     });
@@ -26,7 +36,9 @@ export default class Sock {
     };
     this.sock.onclose = ({ code, reason }) => {
       console.warn('Connection closed, ', code, reason);
-      if (code >= 4000) this.close();
+      // Ticket may expire before being used (e.g. device suspended), reconnect with a new one
+      const ticketExpired = needTicket && reason?.startsWith('InvalidTokenError');
+      if (code >= 4000 && !ticketExpired) this.close();
       if (this.interval) clearInterval(this.interval);
       this.onclose?.(code, reason);
     };
@@ -64,6 +76,7 @@ export default class Sock {
   }
 
   close() {
+    this.closed = true;
     this.sock?.close?.();
   }
 }

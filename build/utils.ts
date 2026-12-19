@@ -1,5 +1,5 @@
 import { SpawnOptions } from 'child_process';
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 import { globby } from 'globby';
 
 export const cwd = process.cwd();

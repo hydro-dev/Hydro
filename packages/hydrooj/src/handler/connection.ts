@@ -1,12 +1,24 @@
+import Schema from 'schemastery';
 import { Context } from '../context';
 import { ForbiddenError } from '../error';
 import SystemModel from '../model/system';
 import TokenModel from '../model/token';
 import UserModel from '../model/user';
-import { ConnectionHandler } from '../service/server';
+import { ConnectionHandler, Handler, validate } from '../service/server';
 import { Logger } from '../utils';
 
 const logger = new Logger('connection');
+
+const RequestId = Schema.union([Schema.string(), Schema.number()]);
+const MessageSchema = Schema.object({
+    operation: Schema.string().required(),
+    request_id: RequestId,
+    subscription_id: RequestId,
+    credential: Schema.string(),
+    channels: Schema.array(Schema.string().required()),
+    metadata: Schema.dict(Schema.any()),
+});
+type Message = ReturnType<typeof MessageSchema>;
 
 class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
     noCheckPermView = true;
@@ -40,7 +52,8 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
         });
     }
 
-    async message(payload: any) {
+    @validate(MessageSchema)
+    async message(payload: Message) {
         try {
             if (['resume', 'subscribe'].includes(payload.operation)) await this.subscribe(payload);
             if (payload.operation === 'unsubscribe') await this.unsubscribe(payload);
@@ -49,7 +62,7 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
         }
     }
 
-    async unsubscribe(payload: any) {
+    async unsubscribe(payload: Message) {
         for (const channel of payload.channels || []) {
             try {
                 if (!this.channels.has(channel)) continue;
@@ -62,11 +75,11 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
         }
     }
 
-    async subscribe(payload: any) {
+    async subscribe(payload: Message) {
         const accept = [];
         const reject = [];
         const session = payload.credential
-            ? await TokenModel.get(payload.credential, TokenModel.TYPE_SESSION)
+            ? await TokenModel.getSessionByWsTicket(payload.credential) || await TokenModel.get(payload.credential, TokenModel.TYPE_SESSION)
             : null;
         const op = payload.operation || '';
         if (op === 'resume' && !this.privileged) {
@@ -108,6 +121,15 @@ class WebsocketEventsConnectionManagerHandler extends ConnectionHandler {
     }
 }
 
+class WebsocketTicketHandler extends Handler {
+    noCheckPermView = true;
+
+    async post() {
+        this.response.body = { ticket: this.user._id ? await TokenModel.createWsTicket(this.session._id) : null };
+    }
+}
+
 export function apply(ctx: Context) {
+    ctx.Route('websocket_ticket', '/ws-ticket', WebsocketTicketHandler);
     ctx.Connection('websocket_gateway', '/websocket', WebsocketEventsConnectionManagerHandler);
 }

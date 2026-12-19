@@ -56,6 +56,19 @@ describe('App', () => {
             .expect(302)
             .then((res) => res.headers['set-cookie']);
         Root.creditionals = cookie;
+        assert(/^sid=.+; httponly/i.test(cookie.find((i) => i.startsWith('sid='))), 'session cookie should be httpOnly');
+    });
+
+    it('WebSocket ticket', async () => {
+        const { TokenModel } = require('hydrooj');
+        const guest = await supertest.agent(require('hydrooj').httpServer).post('/ws-ticket').set('Accept', 'application/json');
+        assert(!guest.body.ticket, 'guest should not get a ticket');
+        const { ticket } = await agent.post('/ws-ticket').set('Accept', 'application/json').expect(200).then((res) => res.body);
+        const session = await TokenModel.getSessionByWsTicket(ticket);
+        assert.strictEqual(session.uid, 2);
+        assert.strictEqual(await TokenModel.get(ticket, TokenModel.TYPE_SESSION), null);
+        await TokenModel.coll.updateOne({ _id: ticket }, { $set: { expireAt: new Date(0) } });
+        assert.strictEqual(await TokenModel.getSessionByWsTicket(ticket), null);
     });
 
     it('API registered user', async () => {

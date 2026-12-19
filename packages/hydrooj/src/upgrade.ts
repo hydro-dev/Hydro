@@ -657,4 +657,8 @@ export const coreScripts: MigrationScript[] = [
         }
         return true;
     },
+    async function _98_99() {
+        await db.collection('token').deleteMany({ tokenType: 0 });
+        return true;
+    },
 ];

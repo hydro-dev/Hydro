@@ -65,7 +65,7 @@ function _descriptor(v: ParamOption<any>) {
             const firstArg = val.split(')')[0]?.split(',')[0]?.split('(')[1]?.trim() || '';
             const domainIdStyle = firstArg.toLowerCase().startsWith('domainid');
             target.__param[target.constructor.name][funcName] = [];
-            obj.value = function validate(this: Handler, rawArgs: any, ...extra: any[]) {
+            obj.value = function validated(this: Handler, rawArgs: any, ...extra: any[]) {
                 if (typeof rawArgs !== 'object' || extra.length) return originalMethod.call(this, rawArgs, ...extra);
                 const c = [];
                 const arglist: ParamOption<any>[] = target.__param[target.constructor.name][funcName];
@@ -108,6 +108,22 @@ export const query: DescriptorBuilder = (name, ...args) => _descriptor(_buildPar
 export const post: DescriptorBuilder = (name, ...args) => _descriptor(_buildParam(name, 'post', ...args));
 export const route: DescriptorBuilder = (name, ...args) => _descriptor(_buildParam(name, 'route', ...args));
 export const param: DescriptorBuilder = (name, ...args) => _descriptor(_buildParam(name, 'all', ...args));
+
+export function validate<T>(schema: Schema<any, T>) {
+    return function desc(target: any, funcName: string, obj: TypedPropertyDescriptor<(payload: T) => any>) {
+        const originalMethod = obj.value;
+        obj.value = function validated(this: any, rawPayload: any) {
+            let payload: T;
+            try {
+                [payload] = Schema.resolve(rawPayload, schema, {}, true);
+            } catch (e) {
+                throw new ValidationError('payload', null, e.message);
+            }
+            return originalMethod.call(this, payload);
+        };
+        return obj;
+    };
+}
 
 export const subscribe: (name: string) => MethodDecorator & ClassDecorator = (name) => (target, funcName?, obj?) => {
     if (funcName) {

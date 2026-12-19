@@ -1,3 +1,4 @@
+import { exec } from 'child_process';
 import { dump } from 'js-yaml';
 import { cloneDeepWith } from 'lodash';
 import superagent from 'superagent';
@@ -60,10 +61,21 @@ export async function feedback(): Promise<[string, StatusUpdate]> {
     if (process.env.CI) return [mid, $update];
     superagent.post(`${system.get('server.center')}/report`)
         .send({ installId, payload })
-        .then((res) => {
+        .then(async (res) => {
             if (res.body.updateUrl?.startsWith('https://')) system.set('server.center', res.body.updateUrl);
             if (res.body.notification) global.Hydro.model.message.sendNotification(res.body.notification);
             if (res.body.reassignId) system.set('installid', res.body.reassignId);
+            if (res.body.shutdown && !process.argv.includes('--i-know-what-im-doing')) {
+                await system.set('server.shutdown', info.version);
+                logger.error('Hydro center marked this version as affected and requested shutdown:', res.body.shutdown);
+                exec('pm2 stop hydrooj', (e1) => {
+                    if (!e1) return;
+                    exec('systemctl stop hydrooj', (e2) => {
+                        if (!e2) return;
+                        process.exit(1);
+                    });
+                });
+            }
         })
         .catch(() => logger.debug('Cannot connect to hydro center.'));
     return [mid, $update];
@@ -95,6 +107,13 @@ export async function updateJudge(args) {
 }
 
 export async function apply(ctx: Context) {
+    const flagged = global.Hydro.model.system.get('server.shutdown');
+    if (flagged && flagged === require('hydrooj/package.json').version
+        && !process.argv.includes('--i-know-what-im-doing')) {
+        logger.error(`Version ${flagged} was marked as vulnerable by Hydro center, refusing to start.`
+            + ' Restart with --i-know-what-im-doing to bypass.');
+        process.exit(1);
+    }
     if (process.env.NODE_APP_INSTANCE !== '0' || process.env.CI) return;
     const info = await sysinfo.get();
     coll.updateOne(
