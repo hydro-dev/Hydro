@@ -194,9 +194,6 @@ export default class RecordModel {
     }
 
     static async getContributions(domainId: string, uid: number, tz: string, start: Date) {
-        // Submissions whose results are hidden by contest rules (not ended,
-        // frozen scoreboard, or locked) must not leak their outcome on the
-        // public profile, so exclude those records from the aggregation.
         const now = new Date();
         const hiddenContests = await document.getMulti(
             domainId, document.TYPE_CONTEST, {
