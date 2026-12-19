@@ -21,6 +21,8 @@ import * as ContestModel from '../model/contest';
 import domain from '../model/domain';
 import * as oplog from '../model/oplog';
 import problem, { ProblemDoc } from '../model/problem';
+import record from '../model/record';
+import * as setting from '../model/setting';
 import ScheduleModel from '../model/schedule';
 import SolutionModel from '../model/solution';
 import system from '../model/system';
@@ -464,6 +466,26 @@ class UserDetailHandler extends Handler {
                     false, problem.PROJECTION_LIST,
                 );
             }
+        }
+        // Daily totals expose other users' record activity, so only load them
+        // for the profile owner or viewers allowed to see records.
+        if (isSelfProfile || this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
+            // timeZone is a user preference, not a system setting. Prefer the
+            // saved value, then its registered default; moment.tz.guess() is a
+            // last resort so a cleared preference never reaches moment().tz as
+            // undefined. No timezone is hardcoded here.
+            const timeZone = [udoc.timeZone, setting.SETTINGS_BY_KEY.timeZone?.value, moment.tz.guess()]
+                .find((tz) => tz && moment.tz.zone(tz));
+            const today = moment().tz(timeZone);
+            // Align the query start to Sunday so it matches the first cell of the
+            // calendar grid; otherwise leading days would show a false zero count.
+            const start = today.clone().subtract(364, 'days').startOf('day');
+            start.subtract(start.day(), 'days');
+            this.UiContext.contributions = {
+                days: await record.getContributions(domainId, uid, timeZone, start.toDate()),
+                start: start.format('YYYY-MM-DD'),
+                today: today.format('YYYY-MM-DD'),
+            };
         }
         this.UiContext.extraTitleContent = udoc.uname;
     }

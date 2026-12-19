@@ -95,3 +95,107 @@
   #rating-placeholder
     width: auto
     height: 600px
+
+  .contribution-calendar
+    .contribution-calendar__summary
+      font-size: rem(13px)
+      color: $text-2-color
+      margin-bottom: rem(10px)
+
+    .contribution-calendar__scroll
+      overflow-x: auto
+      padding-bottom: rem(4px)
+
+    .contribution-calendar__months
+      position: relative
+      height: 16px
+      margin-left: 30px
+
+    .contribution-calendar__month
+      position: absolute
+      top: 0
+      font-size: rem(10px)
+      color: $text-3-color
+      white-space: nowrap
+
+    .contribution-calendar__body
+      display: flex
+      align-items: flex-start
+
+    .contribution-calendar__weekdays
+      display: flex
+      flex-direction: column
+      gap: 3px
+      width: 26px
+      margin-right: 4px
+      flex-shrink: 0
+
+      span
+        height: 11px
+        line-height: 11px
+        font-size: 9px
+        color: $text-3-color
+
+    .contribution-calendar__weeks
+      display: flex
+      gap: 3px
+
+    .contribution-calendar__week
+      display: flex
+      flex-direction: column
+      gap: 3px
+      flex-shrink: 0
+
+    .contribution-calendar__cell
+      display: block
+      width: 11px
+      height: 11px
+      border-radius: 2px
+      background-color: #ebedf0
+
+      &.is-future
+        background-color: transparent
+
+    .contribution-calendar__level-1
+      background-color: #9be9a8
+
+    .contribution-calendar__level-2
+      background-color: #40c463
+
+    .contribution-calendar__level-3
+      background-color: #30a14e
+
+    .contribution-calendar__level-4
+      background-color: #216e39
+
+    .contribution-calendar__legend
+      display: flex
+      align-items: center
+      justify-content: flex-end
+      gap: 3px
+      margin-top: rem(10px)
+      font-size: rem(10px)
+      color: $text-3-color
+
+      span
+        margin-right: rem(2px)
+
+html[data-mantine-color-scheme="dark"].page--user_detail
+  .contribution-calendar
+    .contribution-calendar__cell
+      background-color: #161b22
+
+      &.is-future
+        background-color: transparent
+
+    .contribution-calendar__level-1
+      background-color: #0e4429
+
+    .contribution-calendar__level-2
+      background-color: #006d32
+
+    .contribution-calendar__level-3
+      background-color: #26a641
+
+    .contribution-calendar__level-4
+      background-color: #39d353
