@@ -1,5 +1,5 @@
 import { load } from 'js-yaml';
-import { Dictionary } from 'lodash';
+import { Dictionary, pick } from 'lodash';
 import moment from 'moment-timezone';
 import Schema from 'schemastery';
 import type { Context } from '../context';
@@ -20,7 +20,7 @@ import user from '../model/user';
 import {
     Handler, Mutation, param, post, Query, query, requireSudo, Types,
 } from '../service/server';
-import { log2 } from '../utils';
+import { log2, safeRedirect } from '../utils';
 
 class DomainRankHandler extends Handler {
     @query('page', Types.PositiveInt, true)
@@ -57,7 +57,10 @@ class DomainEditHandler extends ManageHandler {
         const $set = {};
         const booleanKeys = args.booleanKeys || {};
         delete args.booleanKeys;
-        for (const key in booleanKeys) if (!args[key]) $set[key] = false;
+        for (const key in booleanKeys) {
+            if (args[key] || !Object.hasOwn(DOMAIN_SETTINGS_BY_KEY, key)) continue;
+            if (DOMAIN_SETTINGS_BY_KEY[key].type === 'boolean') $set[key] = false;
+        }
         for (const key in args) {
             if (DOMAIN_SETTINGS_BY_KEY[key]) $set[key] = args[key];
         }
@@ -373,7 +376,7 @@ class DomainJoinHandler extends Handler {
             bulletin: ddoc.showBulletin ? ddoc.bulletin : '',
         };
         this.response.body = {
-            joinSettings: this.joinSettings,
+            joinSettings: this.joinSettings ? pick(this.joinSettings, ['method', 'expire']) : undefined,
             code,
             redirect,
             target,
@@ -386,6 +389,7 @@ class DomainJoinHandler extends Handler {
     @param('redirect', Types.Content, true)
     async post({ domainId }, code: string, target: string = domainId, redirect: string = '') {
         if (this.joinSettings?.method === domain.JOIN_METHOD_CODE) {
+            await this.limitRate('domain_join_code', 60, 10, '{{user}}');
             if (this.joinSettings.code !== code) {
                 throw new InvalidJoinInvitationCodeError(target);
             }
@@ -403,7 +407,8 @@ class DomainJoinHandler extends Handler {
             }),
             oplog.log(this, 'domain.join', {}),
         ]);
-        this.response.redirect = redirect || this.url('homepage', { domainId: target, query: { notification: 'Successfully joined domain.' } });
+        this.response.redirect = safeRedirect(redirect, '')
+            || this.url('homepage', { domainId: target, query: { notification: 'Successfully joined domain.' } });
     }
 }
 

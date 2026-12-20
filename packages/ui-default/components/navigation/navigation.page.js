@@ -30,6 +30,7 @@ let $trigger;
 let $menu;
 
 function handleNavbar() {
+  if (!document.documentElement) return;
   let fromHide = false;
   if ($(document).width() <= responsiveCutoff.mobile) {
     $menu.children().each(function () {

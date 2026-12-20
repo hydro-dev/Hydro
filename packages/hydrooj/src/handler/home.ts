@@ -442,10 +442,15 @@ class HomeSettingsHandler extends Handler {
             : (s) => user.setById(this.user._id, s);
         const settings = args.category === 'domain' ? setting.DOMAIN_USER_SETTINGS_BY_KEY : setting.SETTINGS_BY_KEY;
         for (const key in args) {
+            if (!Object.hasOwn(settings, key)) continue;
             const val = set(settings[key], key, args[key]);
             if (val !== undefined) $set[key] = val;
         }
-        for (const key in booleanKeys) if (!args[key]) $set[key] = false;
+        for (const key in booleanKeys) {
+            if (args[key] || !Object.hasOwn(settings, key) || settings[key].type !== 'boolean') continue;
+            const val = set(settings[key], key, false);
+            if (val !== undefined) $set[key] = val;
+        }
         if (Object.keys($set).length) await setter($set);
         if (args.viewLang && args.viewLang !== this.session.viewLang) this.session.viewLang = '';
         this.back();

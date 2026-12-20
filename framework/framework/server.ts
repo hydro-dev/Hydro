@@ -244,13 +244,22 @@ export class Handler extends HandlerCommon {
     }
 
     async init() {
-        if (this.request.method === 'post' && this.request.headers.referer && !this.context.cors && !this.allowCors) {
+        if (this.request.method !== 'post' || this.context.cors || this.allowCors) return;
+        const { origin, referer } = this.request.headers;
+        // Origin is sent by browsers on every cross-origin POST, while Referer can be suppressed
+        // by the attacker page (Referrer-Policy), so prefer Origin and never trust a missing Referer alone.
+        const source = origin || referer;
+        if (source) {
+            if (source === 'null') throw new CsrfTokenError('null');
+            let host: string;
             try {
-                const host = new URL(this.request.headers.referer).host;
-                if (host !== this.request.host) throw new CsrfTokenError(host);
+                host = new URL(source).host;
             } catch (e) {
-                throw e instanceof CsrfTokenError ? e : new CsrfTokenError();
+                throw new CsrfTokenError();
             }
+            if (host !== this.request.host) throw new CsrfTokenError(host);
+        } else if (this.request.headers['sec-fetch-site'] === 'cross-site') {
+            throw new CsrfTokenError('cross-site');
         }
     }
 
@@ -613,7 +622,7 @@ ${c.response.status} ${endTime - startTime}ms ${c.response.length}`);
                 logger.error(err);
                 h.response.status = 500;
                 h.response.type = 'text/plain';
-                h.response.body = `${err.message}\n${err.stack}`;
+                h.response.body = process.env.DEV ? `${err.message}\n${err.stack}` : err.message;
             }
         } finally {
             this.activeHandlers.delete(h);

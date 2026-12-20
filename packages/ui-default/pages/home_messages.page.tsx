@@ -52,12 +52,13 @@ const page = new NamedPage('home_messages', () => {
     ctx.plugin(MessagePadService, { store, WebSocket });
 
     const sock = new WebSocket(`${UiContext.ws_prefix}websocket`);
-    sock.onopen = async (conn) => {
-      if (!await subscribeChannels(conn, ['message'])) sock.close();
+    sock.onopen = async () => {
+      if (!await subscribeChannels(sock, ['message'])) sock.close();
     };
     sock.onmessage = (message) => {
       const msg = JSON.parse(message.data);
       if (msg.operation !== 'event') return;
+      if (!msg.payload?.udoc || !msg.payload?.mdoc) return;
       store.dispatch({
         type: 'DIALOGUES_MESSAGE_PUSH',
         payload: msg.payload,

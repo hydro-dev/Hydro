@@ -61,7 +61,7 @@ Exported from <a href="{{ model.system.get('server.url') }}">{{ model.system.get
               {% endif %}
             {%- endfor -%}
           {% else %}
-            {{ column.value|string|nl2br|safe }}
+            {{ (column.value|string if column.type == 'record' else column.value|string|escape)|nl2br|safe }}
           {% endif %}
         </td>
       {%- endfor -%}

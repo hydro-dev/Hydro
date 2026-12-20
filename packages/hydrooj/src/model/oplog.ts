@@ -17,13 +17,15 @@ export async function add(data: Partial<OplogDoc> & { type: string }): Promise<O
     return res.insertedId;
 }
 
+const SECRET_KEYS = ['password', 'verifyPassword', 'current', 'tfa', 'secret', 'authnChallenge'];
+
 function safeKeys(data: any) {
     if (['string', 'number', 'boolean'].includes(typeof data)) return data;
     if (data instanceof Array) for (const d of data) safeKeys(d);
     else if (data instanceof ObjectId) return data;
     else if (data instanceof Object) {
         for (const key in data) {
-            if (['password', 'verifyPassword'].includes(key) || key.startsWith('__')) {
+            if (SECRET_KEYS.includes(key) || key.startsWith('__')) {
                 delete data[key];
                 continue;
             }

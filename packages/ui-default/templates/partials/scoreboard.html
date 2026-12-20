@@ -80,7 +80,7 @@
                 {%- endif -%}
               {%- endfor -%}
             {%- else -%}
-              <span data-tooltip="{{ column.hover }}">{{ column.value|string|nl2br|safe }}</span>
+              <span data-tooltip="{{ column.hover }}">{{ (column.value|string if column.type == 'record' else column.value|string|escape)|nl2br|safe }}</span>
             {%- endif -%}
             </td>
           {%- endfor -%}

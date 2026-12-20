@@ -2,7 +2,7 @@
 {% extends "layout/basic.html" %}
 {% block content %}
 {% if typeof(rdoc['status']) === 'number' and not rev %}
-  {{ set(UiContext, 'socketUrl', "record-detail-conn?domainId=" + rdoc.domainId + "&rid=" + rdoc._id) }}
+  {{ set(UiContext, 'socketUrl', "d/" + rdoc.domainId + "/record-detail-conn?rid=" + rdoc._id) }}
 {% endif %}
 <div class="row">
   <div class="medium-9 columns collapsed">

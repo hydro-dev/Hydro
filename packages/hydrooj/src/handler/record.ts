@@ -186,7 +186,7 @@ export class RecordDetailHandler extends ContestDetailBaseHandler {
             canViewDetail = canView;
             this.args.tid = this.tdoc.docId;
             if (!this.user.own(this.tdoc) && !this.user.hasPerm(PERM.PERM_EDIT_CONTEST)) {
-                this.rdoc = contest.applyProjection(this.tdoc, this.rdoc, this.user);
+                rdoc = contest.applyProjection(this.tdoc, rdoc, this.user);
             }
         }
 
@@ -389,7 +389,8 @@ export class RecordMainConnectionHandler extends ConnectionHandler {
         if (this.pretest) {
             this.queueSend(rdoc._id.toHexString(), async () => ({ rdoc: omit(rdoc, ['code', 'input']) }));
         } else if (this.noTemplate) {
-            this.queueSend(rdoc._id.toHexString(), async () => ({ rdoc }));
+            const doc = pick(rdoc, record.PROJECTION_LIST);
+            this.queueSend(rdoc._id.toHexString(), async () => ({ rdoc: doc }));
         } else {
             this.queueSend(rdoc._id.toHexString(), async () => ({
                 html: await this.renderHTML('record_main_tr.html', {
@@ -427,6 +428,10 @@ export class RecordDetailConnectionHandler extends ConnectionHandler {
         const rdoc = await record.get(domainId, rid);
         if (!rdoc) return;
         const isOwnOrTeammate = await contest.isOwnOrTeammateRecord(domainId, rdoc, this.user._id);
+        if (!isOwnOrTeammate) this.checkPerm(PERM.PERM_VIEW_RECORD);
+        if (rdoc.contest?.toString().startsWith('0'.repeat(23)) && rdoc.uid !== this.user._id) {
+            throw new PermissionError(PERM.PERM_READ_RECORD_CODE);
+        }
         if (rdoc.contest && ![record.RECORD_GENERATE, record.RECORD_PRETEST].some((i) => i.toHexString() === rdoc.contest.toHexString())) {
             this.tdoc = await contest.get(domainId, rdoc.contest);
             let canView = this.user.own(this.tdoc);
@@ -485,6 +490,7 @@ export class RecordDetailConnectionHandler extends ConnectionHandler {
             rdoc = {
                 ...rdoc,
                 code: '',
+                files: {},
                 compilerTexts: [],
             };
         }

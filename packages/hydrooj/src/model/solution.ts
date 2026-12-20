@@ -11,9 +11,9 @@ class SolutionModel {
         );
     }
 
-    static async get(domainId: string, psid: ObjectId) {
+    static async get(domainId: string, psid: ObjectId, pid?: number) {
         const psdoc = await document.get(domainId, document.TYPE_PROBLEM_SOLUTION, psid);
-        if (!psdoc) throw new SolutionNotFoundError(domainId, psid);
+        if (!psdoc || (pid && psdoc.parentId !== pid)) throw new SolutionNotFoundError(domainId, psid);
         return psdoc;
     }
 

@@ -21,11 +21,24 @@ export const UiContextBase: UiContextBase = {
     ws_prefix: '/',
 };
 
+function canUseCookie(ctx: KoaContext) {
+    const request = ctx.HydroContext.request;
+    if (!request.websocket) return true;
+    const origin = request.headers.origin;
+    if (!origin) return true;
+    try {
+        const host = new URL(origin).host;
+        return host === request.host || `,${system.get('server.cors') || ''},`.includes(`,${host},`);
+    } catch (e) {
+        return false;
+    }
+}
+
 export default async (ctx: KoaContext, next: Next) => {
     // Base Layer
     const { domainId, domainInfo } = ctx;
     const args = {
-        domainId, ...ctx.params, ...ctx.query, ...ctx.request.body, __start: Date.now(),
+        ...ctx.params, ...ctx.query, ...ctx.request.body, domainId, __start: Date.now(),
     };
     const UiContext: any = cloneDeep(UiContextBase);
     if (!process.env.DEV) {
@@ -47,7 +60,7 @@ export default async (ctx: KoaContext, next: Next) => {
     const header = ctx.request.headers.authorization;
     const sid = header
         ? header.split(' ')[1] // Accept bearer token
-        : ctx.cookies.get('sid') || wsQuery.sid;
+        : (canUseCookie(ctx) && ctx.cookies.get('sid')) || wsQuery.sid;
     const session = ticketSession || (sid ? await token.get(sid instanceof Array ? sid[0] : sid, token.TYPE_SESSION) : null);
     ctx.session = Object.create(session || { uid: 0, scope: PERM.PERM_ALL.toString() });
     await next();
@@ -71,11 +84,12 @@ export default async (ctx: KoaContext, next: Next) => {
         const options: any = {
             expires: new Date(Date.now() + expireSeconds * 1000),
             httpOnly: true,
+            sameSite: 'lax',
+            secure: ctx.request.secure,
         };
         if (system.get('session.domain') && ctx.request.secure && ctx.request.host.endsWith(system.get('session.domain'))) {
             options.domain = system.get('session.domain');
             options.sameSite = 'none';
-            options.secure = true;
         }
         ctx.cookies.set('sid', ctx.session._id, options);
     }

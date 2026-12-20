@@ -7,6 +7,10 @@ export function buildProjection<T extends string | number = string>(fields: read
     return o;
 }
 
+export const safeRedirect = (redirect: string, fallback: string) => (
+    (typeof redirect === 'string' && /^[/\\](?:[^/\\]|$)/.test(redirect)) ? redirect : fallback
+);
+
 export const log2 = (val: bigint | number) => {
     if (typeof val === 'bigint') {
         for (let i = 0n; ; i++) if (!(val >> i)) return +i.toString() - 1;
