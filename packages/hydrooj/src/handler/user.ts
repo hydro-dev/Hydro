@@ -209,7 +209,7 @@ class UserWebauthnHandler extends Handler {
         const verification = await verifyAuthenticationResponse({
             response: result,
             expectedChallenge: challenge,
-            expectedOrigin: [`https://${this.request.hostname}`, `http://${this.request.hostname}`],
+            expectedOrigin: this.request.headers.origin,
             expectedRPID: this.getAuthnHost(),
             credential: {
                 ...authenticator,

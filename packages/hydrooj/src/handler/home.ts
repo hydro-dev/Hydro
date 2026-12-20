@@ -332,7 +332,7 @@ class HomeSecurityHandler extends Handler {
         const verification = await verifyRegistrationResponse({
             response: this.args.result,
             expectedChallenge: this.session.webauthnVerify,
-            expectedOrigin: [`https://${this.request.hostname}`, `http://${this.request.hostname}`],
+            expectedOrigin: this.request.headers.origin,
             expectedRPID: this.getAuthnHost(),
         }).catch(() => { throw new ValidationError('verify'); });
         if (!verification.verified) throw new ValidationError('verify');
