@@ -1,5 +1,6 @@
 import {
-    Context, Handler, Schema, Service, superagent, SystemModel, TokenModel, UserFacingError,
+    Context, ForbiddenError, Handler, Schema, Service, superagent, SystemModel, TokenModel, UserFacingError,
+    ValidationError,
 } from 'hydrooj';
 
 function unescapedString(escapedString: string) {
@@ -44,10 +45,13 @@ export default class GoogleOAuthService extends Service {
                 state, code, error,
             }) {
                 if (error) throw new UserFacingError(error);
+                if (!state || state !== this.session.oauthState) throw new ValidationError('state');
+                delete this.session.oauthState;
                 const [url, s] = await Promise.all([
                     SystemModel.get('server.url'),
                     TokenModel.get(state, TokenModel.TYPE_OAUTH),
                 ]);
+                if (!s) throw new ValidationError('token');
                 const res = await superagent.post('https://oauth2.googleapis.com/token')
                     .send({
                         client_id: config.id,
@@ -58,7 +62,7 @@ export default class GoogleOAuthService extends Service {
                     });
                 const payload = decodeJWT(res.body.id_token).payload;
                 await TokenModel.del(state, TokenModel.TYPE_OAUTH);
-                this.response.redirect = s.redirect;
+                if (!payload.email_verified) throw new ForbiddenError("You don't have a verified email.");
                 return {
                     _id: payload.sub.toString(),
                     email: payload.email,
@@ -68,6 +72,7 @@ export default class GoogleOAuthService extends Service {
             },
             get: async function get(this: Handler) {
                 const [state] = await TokenModel.add(TokenModel.TYPE_OAUTH, 600, { redirect: this.request.referer });
+                this.session.oauthState = state;
                 const url = SystemModel.get('server.url');
                 const scope = encodeURIComponent('https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile');
                 // eslint-disable-next-line max-len

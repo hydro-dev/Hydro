@@ -12,6 +12,7 @@ export default new NamedPage(['contest_detail', 'contest_problemlist', 'contest_
   NProgress.configure({ trickle: false, showSpinner: false, minimum: 0, positionUsing: 'margin-left' });
   function updateProgress() {
     const now = Date.now();
+    if (!document.body) return;
     if (beginAt <= now && now <= endAt) {
       NProgress.set((now - beginAt) / (endAt - beginAt));
       contestTimer.show();

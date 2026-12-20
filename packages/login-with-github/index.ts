@@ -23,7 +23,9 @@ export default class LoginWithGithubService extends Service {
             name: 'GitHub',
             icon,
             canRegister: config.canRegister,
-            callback: async function callback({ state, code }) {
+            callback: async function callback(this: Handler, { state, code }) {
+                if (!state || state !== this.session.oauthState) throw new ValidationError('state');
+                delete this.session.oauthState;
                 const s = await TokenModel.get(state, TokenModel.TYPE_OAUTH);
                 if (!s) throw new ValidationError('token');
                 const url = SystemModel.get('server.url');
@@ -68,6 +70,7 @@ export default class LoginWithGithubService extends Service {
             },
             get: async function get(this: Handler) {
                 const [state] = await TokenModel.add(TokenModel.TYPE_OAUTH, 600, { redirect: this.request.referer });
+                this.session.oauthState = state;
                 this.response.redirect = `https://github.com/login/oauth/authorize?client_id=${config.id}&state=${state}&scope=read:user,user:email`;
             },
         });

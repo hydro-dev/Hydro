@@ -64,6 +64,7 @@ export default class LoginWithOIDCService extends Service {
                 get: async function get(this: Handler) {
                     const oidcConfig = await discover(provider.url, agent);
                     const [state] = await TokenModel.add(TokenModel.TYPE_OAUTH, 600, { redirect: this.request.referer });
+                    this.session.oauthState = state;
                     const url = SystemModel.get('server.url');
                     const params = new URLSearchParams({
                         client_id: provider.clientId,
@@ -75,6 +76,8 @@ export default class LoginWithOIDCService extends Service {
                     this.response.redirect = `${oidcConfig.authorization_endpoint}?${params.toString()}`;
                 },
                 callback: async function callback(this: Handler, { state, code }) {
+                    if (!state || state !== this.session.oauthState) throw new ValidationError('state');
+                    delete this.session.oauthState;
                     const s = await TokenModel.get(state, TokenModel.TYPE_OAUTH);
                     if (!s) throw new ValidationError('token');
                     const oidcConfig = await discover(provider.url, agent);
@@ -114,7 +117,9 @@ export default class LoginWithOIDCService extends Service {
 
                     await TokenModel.del(s._id, TokenModel.TYPE_OAUTH);
                     if (!userInfo?.email) throw new ForbiddenError("Couldn't retrieve email from OIDC provider.");
-
+                    if (userInfo.email_verified === false || userInfo.email_verified === 'false') {
+                        throw new ForbiddenError("You don't have a verified email.");
+                    }
                     return {
                         _id: userInfo.sub || userInfo.email,
                         email: userInfo.email,

@@ -111,6 +111,10 @@ Hydro 用户群：1085853538
 <details>
 <summary><h2>更新日志（点击展开）</h2></summary>
 
+## Hydro 5.1.5 / UI 4.59.2
+
+- security updates
+
 ## Hydro 5.1.0 / UI 4.59.1
 
 - core: 支持同语言添加多个题面

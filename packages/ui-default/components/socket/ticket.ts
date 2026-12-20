@@ -23,12 +23,12 @@ export async function waitForTicket(isActive: () => boolean): Promise<string | n
 }
 
 interface SocketLike {
-  readonly readyState: number;
+  readonly readyState?: number;
   send(data: string): void;
 }
 
 export async function subscribeChannels(sock: SocketLike, channels: string[], allowGuest = false) {
-  const isOpen = () => sock.readyState === WebSocket.OPEN;
+  const isOpen = () => !('readyState' in sock) || sock.readyState === WebSocket.OPEN;
   const credential = await waitForTicket(isOpen);
   // Connection lost, will be called again after reconnected
   if (!isOpen()) return true;

@@ -206,7 +206,7 @@ export class ApiHandler extends Handler {
         // @ts-ignore
         await this.ctx.parallel(`handler/api/before/${op}`, this);
         const result = await this.ctx.api.execute(
-            this, op, { domainId: this.args.domainId, ...this.args, ...(this.args.args || {}) },
+            this, op, { ...this.args, ...(this.args.args || {}), domainId: this.args.domainId },
             (m, args) => (this.ctx.parallel as any)(m, args), this.args.projection,
         );
         if (BinaryResponse.check(result)) {
@@ -245,7 +245,7 @@ export class ApiConnectionHandler extends ConnectionHandler {
         // @ts-ignore
         await this.ctx.parallel(`handler/api/before/${op}`, this);
         this.dispose = await this.ctx.api.execute(
-            this, op, { domainId: this.args.domainId, ...this.args, ...(this.args.args || {}) },
+            this, op, { ...this.args, ...(this.args.args || {}), domainId: this.args.domainId },
             (m, args) => (this.ctx.parallel as any)(m, args), this.args.projection, (p) => this.send(p),
         );
     }
@@ -259,7 +259,7 @@ export class ApiConnectionHandler extends ConnectionHandler {
         }
         handleArguments(message);
         const result = await this.ctx.api.execute(
-            this, message.op, message.args, (m, args) => (this.ctx.parallel as any)(m, args), message.projection,
+            this, message.op, { ...message.args, domainId: this.args.domainId }, (m, args) => (this.ctx.parallel as any)(m, args), message.projection,
         );
         this.send(result);
     }

@@ -882,8 +882,7 @@ export class ProblemSolutionHandler extends ProblemDetailHandler {
             'solution',
         );
         if (sid) {
-            psdocs = [await solution.get(domainId, sid)];
-            if (!psdocs[0]) throw new SolutionNotFoundError(domainId, sid);
+            psdocs = [await solution.get(domainId, sid, this.pdoc.docId)];
         }
         const uids = [this.pdoc.owner];
         const docids = [];
@@ -911,7 +910,7 @@ export class ProblemSolutionHandler extends ProblemDetailHandler {
     @param('content', Types.Content)
     @param('psid', Types.ObjectId)
     async postEditSolution(domainId: string, content: string, psid: ObjectId) {
-        let psdoc = await solution.get(domainId, psid);
+        let psdoc = await solution.get(domainId, psid, this.pdoc.docId);
         if (!this.user.own(psdoc)) this.checkPerm(PERM.PERM_EDIT_PROBLEM_SOLUTION);
         else this.checkPerm(PERM.PERM_EDIT_PROBLEM_SOLUTION_SELF);
         psdoc = await solution.edit(domainId, psdoc.docId, content);
@@ -920,7 +919,7 @@ export class ProblemSolutionHandler extends ProblemDetailHandler {
 
     @param('psid', Types.ObjectId)
     async postDeleteSolution(domainId: string, psid: ObjectId) {
-        const psdoc = await solution.get(domainId, psid);
+        const psdoc = await solution.get(domainId, psid, this.pdoc.docId);
         if (!this.user.own(psdoc)) this.checkPerm(PERM.PERM_DELETE_PROBLEM_SOLUTION);
         else this.checkPerm(PERM.PERM_DELETE_PROBLEM_SOLUTION_SELF);
         await solution.del(domainId, psdoc.docId);
@@ -931,7 +930,7 @@ export class ProblemSolutionHandler extends ProblemDetailHandler {
     @param('content', Types.Content)
     async postReply(domainId: string, psid: ObjectId, content: string) {
         this.checkPerm(PERM.PERM_REPLY_PROBLEM_SOLUTION);
-        const psdoc = await solution.get(domainId, psid);
+        const psdoc = await solution.get(domainId, psid, this.pdoc.docId);
         await solution.reply(domainId, psdoc.docId, this.user._id, content);
         this.back();
     }
@@ -964,6 +963,7 @@ export class ProblemSolutionHandler extends ProblemDetailHandler {
     @param('psid', Types.ObjectId)
     async postUpvote(domainId: string, psid: ObjectId) {
         this.checkPerm(PERM.PERM_VOTE_PROBLEM_SOLUTION);
+        await solution.get(domainId, psid, this.pdoc.docId);
         const psdoc = await solution.vote(domainId, psid, this.user._id, 1);
         this.back({ vote: psdoc.vote, user_vote: 1 });
     }
@@ -971,6 +971,7 @@ export class ProblemSolutionHandler extends ProblemDetailHandler {
     @param('psid', Types.ObjectId)
     async postDownvote(domainId: string, psid: ObjectId) {
         this.checkPerm(PERM.PERM_VOTE_PROBLEM_SOLUTION);
+        await solution.get(domainId, psid, this.pdoc.docId);
         const psdoc = await solution.vote(domainId, psid, this.user._id, -1);
         this.back({ vote: psdoc.vote, user_vote: -1 });
     }
@@ -991,7 +992,7 @@ export class ProblemSolutionRawHandler extends ProblemDetailHandler {
             if ((!psdoc) || psdoc.parentId !== this.pdoc.docId) throw new SolutionNotFoundError(psid, psrid);
             this.response.body = psrdoc.content;
         } else {
-            const psdoc = await solution.get(domainId, psid);
+            const psdoc = await solution.get(domainId, psid, this.pdoc.docId);
             this.response.body = psdoc.content;
         }
         this.response.type = 'text/markdown';
@@ -1075,6 +1076,7 @@ export const ProblemApi = {
             domainId: Schema.string().required(),
         }),
         async (ctx, args) => {
+            ctx.checkPerm(PERM.PERM_VIEW_PROBLEM);
             const pdoc = await problem.get(args.domainId, args.id);
             if (!pdoc) return null;
             if (pdoc.hidden) ctx.checkPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN);
@@ -1093,6 +1095,7 @@ export const ProblemApi = {
             domainId: Schema.string().required(),
         }),
         async (ctx, args) => {
+            ctx.checkPerm(PERM.PERM_VIEW_PROBLEM);
             const pdocs = await problem.getList(args.domainId, args.ids, ctx.user.hasPerm(PERM.PERM_VIEW_PROBLEM_HIDDEN) || ctx.user._id,
                 undefined, undefined, true);
             return args.ids.map((id) => pdocs[+id]).filter((i) => i);

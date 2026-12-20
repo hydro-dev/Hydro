@@ -29,6 +29,7 @@ import user, { deleteUserCache } from '../model/user';
 import {
     Handler, param, post, Query, Types,
 } from '../service/server';
+import { safeRedirect } from '../utils';
 
 async function successfulAuth(this: Handler, udoc: User) {
     if (udoc._id !== 0) {
@@ -49,7 +50,16 @@ async function successfulAuth(this: Handler, udoc: User) {
     }
 }
 
-const safeRedirect = (redirect: string, fallback: string) => (redirect && /^[/\\](?:[^/\\]|$)/.test(redirect)) ? redirect : fallback;
+async function checkLoginAllowed(this: Handler, udoc: User) {
+    if (!udoc.hasPriv(PRIV.PRIV_USER_PROFILE)) throw new BlacklistedError(udoc.uname, udoc.banReason);
+    if (system.get('system.contestmode') && !udoc.hasPriv(PRIV.PRIV_EDIT_SYSTEM)) {
+        if (udoc._loginip && udoc._loginip !== this.request.ip) throw new ValidationError('ip');
+        if (system.get('system.contestmode') === 'strict') {
+            const udocs = await user.getMulti({ loginip: this.request.ip, _id: { $ne: udoc._id } }).toArray();
+            if (udocs.length) throw new ValidationError('ip');
+        }
+    }
+}
 
 class UserLoginHandler extends Handler {
     noCheckPermView = true;
@@ -80,13 +90,6 @@ class UserLoginHandler extends Handler {
         udoc ||= await user.getByUname(domainId, uname);
         if (judge && !system.get('server.login') && !udoc?.hasPriv(PRIV.PRIV_JUDGE)) throw new BuiltinLoginError();
         if (!udoc) throw new UserNotFoundError(uname);
-        if (system.get('system.contestmode') && !udoc.hasPriv(PRIV.PRIV_EDIT_SYSTEM)) {
-            if (udoc._loginip && udoc._loginip !== this.request.ip) throw new ValidationError('ip');
-            if (system.get('system.contestmode') === 'strict') {
-                const udocs = await user.getMulti({ loginip: this.request.ip, _id: { $ne: udoc._id } }).toArray();
-                if (udocs.length) throw new ValidationError('ip');
-            }
-        }
         await Promise.all([
             this.limitRate('user_login', 60, 30),
             this.limitRate('user_login_id', 60, 5, uname.toLowerCase()),
@@ -103,7 +106,7 @@ class UserLoginHandler extends Handler {
             } else throw new ValidationError('2FA', 'Authn');
         }
         await udoc.checkPassword(password);
-        if (!udoc.hasPriv(PRIV.PRIV_USER_PROFILE)) throw new BlacklistedError(uname, udoc.banReason);
+        await checkLoginAllowed.call(this, udoc);
         await successfulAuth.call(this, udoc);
         this.session.save = rememberme;
         this.response.redirect = safeRedirect(redirect, (this.request.referer || '/login').endsWith('/login')
@@ -221,16 +224,9 @@ class UserWebauthnHandler extends Handler {
         if (tdoc.uid === 'login') {
             if (!system.get('server.login')) throw new BuiltinLoginError();
             const loginUdoc = await user.getById(domainId, udoc._id);
-            if (system.get('system.contestmode') && !loginUdoc.hasPriv(PRIV.PRIV_EDIT_SYSTEM)) {
-                if (loginUdoc._loginip && loginUdoc._loginip !== this.request.ip) throw new ValidationError('ip');
-                if (system.get('system.contestmode') === 'strict') {
-                    const udocs = await user.getMulti({ loginip: this.request.ip, _id: { $ne: loginUdoc._id } }).toArray();
-                    if (udocs.length) throw new ValidationError('ip');
-                }
-            }
             await this.limitRate('user_login', 60, 30);
             await this.limitRate('user_login_id', 60, 5, loginUdoc.uname.toLowerCase());
-            if (!loginUdoc.hasPriv(PRIV.PRIV_USER_PROFILE)) throw new BlacklistedError(loginUdoc.uname, loginUdoc.banReason);
+            await checkLoginAllowed.call(this, loginUdoc);
             await oplog.log(this, 'user.login', { redirect });
             await successfulAuth.call(this, loginUdoc);
             await token.del(challenge, token.TYPE_WEBAUTHN);
@@ -414,7 +410,7 @@ class UserLostPassWithCodeHandler extends Handler {
         if (password !== verifyPassword) throw new VerifyPasswordError();
         await user.setById(tdoc.uid, { authenticators: [], tfa: false });
         await user.setPassword(tdoc.uid, password);
-        await token.del(code, token.TYPE_LOSTPASS);
+        await token.delByUid(tdoc.uid);
         this.response.redirect = this.url('homepage');
     }
 }
@@ -471,6 +467,7 @@ class UserDetailHandler extends Handler {
 
 class UserDeleteHandler extends Handler {
     async post({ password }) {
+        await this.limitRate('user_delete', 3600, 5, '{{user}}');
         await this.user.checkPassword(password);
         const tid = await ScheduleModel.add({
             executeAfter: moment().add(7, 'days').toDate(),
@@ -489,7 +486,7 @@ class OauthHandler extends Handler {
     @param('type', Types.Key)
     @param('redirect', Types.String, true)
     async get(domainId: string, type: string, redirect = '') {
-        this.session.oauthRedirect = redirect;
+        this.session.oauthRedirect = safeRedirect(redirect, '');
         await this.ctx.oauth.providers[type]?.get.call(this);
     }
 }
@@ -509,23 +506,27 @@ class OauthCallbackHandler extends Handler {
             if (existing.some((id) => id && id !== this.user._id)) {
                 throw new BadRequestError('Already bound to another account');
             }
-            this.response.redirect = this.session.oauthRedirect || this.url('home_security');
+            this.response.redirect = safeRedirect(this.session.oauthRedirect, '') || this.url('home_security');
             delete this.session.oauthRedirect;
             await Promise.all(ids.map((i) => this.ctx.oauth.set(args.type, i, this.user._id)));
             return;
         }
         const effective = existing.find((i) => i);
         if (effective) {
-            await successfulAuth.call(this, await user.getById('system', effective));
-            this.response.redirect = this.session.oauthRedirect || this.url('homepage');
+            const udoc = await user.getById('system', effective);
+            if (!udoc) throw new UserNotFoundError(effective);
+            await checkLoginAllowed.call(this, udoc);
+            await successfulAuth.call(this, udoc);
+            this.response.redirect = safeRedirect(this.session.oauthRedirect, '') || this.url('homepage');
             delete this.session.oauthRedirect;
             return;
         }
         const udoc = await user.getByEmail('system', r.email);
         if (udoc) {
+            await checkLoginAllowed.call(this, udoc);
             await Promise.all(ids.map((i) => this.ctx.oauth.set(args.type, i, udoc._id)));
             await successfulAuth.call(this, udoc);
-            this.response.redirect = this.session.oauthRedirect || this.url('homepage');
+            this.response.redirect = safeRedirect(this.session.oauthRedirect, '') || this.url('homepage');
             delete this.session.oauthRedirect;
             return;
         }
