@@ -18,7 +18,7 @@ const judgeCase = (c: NormalizedCase) => async (ctx: Context, ctxSubtask: Contex
         }, resInteractor] = await runPiped([
             {
                 execute: ctx.executeUser.execute,
-                copyIn: { ...ctx.executeUser.copyIn, ...state.state },
+                copyIn: ctx.executeUser.copyIn,
                 time: c.time,
                 memory: c.memory,
                 addressSpaceLimit: address_space_limit,
