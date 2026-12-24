@@ -7,7 +7,7 @@ import { randomstring } from '@hydrooj/utils';
 import type { Context } from '../context';
 import {
     AuthOperationError, BadRequestError, BlacklistedError, BuiltinLoginError,
-    ForbiddenError, InvalidTokenError, NotFoundError,
+    ForbiddenError, InvalidTokenError, NotFoundError, PermissionError,
     SystemError, UserAlreadyExistError, UserFacingError,
     UserNotFoundError, ValidationError, VerifyPasswordError,
 } from '../error';
@@ -21,6 +21,8 @@ import * as ContestModel from '../model/contest';
 import domain from '../model/domain';
 import * as oplog from '../model/oplog';
 import problem, { ProblemDoc } from '../model/problem';
+import record from '../model/record';
+import * as setting from '../model/setting';
 import ScheduleModel from '../model/schedule';
 import SolutionModel from '../model/solution';
 import system from '../model/system';
@@ -465,6 +467,27 @@ class UserDetailHandler extends Handler {
     }
 }
 
+class UserActivityHandler extends Handler {
+    @param('uid', Types.Int)
+    async get(domainId: string, uid: number) {
+        if (this.user._id !== uid && !this.user.hasPerm(PERM.PERM_VIEW_RECORD)) {
+            throw new PermissionError(PERM.PERM_VIEW_RECORD);
+        }
+        const udoc = await user.getById(domainId, uid);
+        if (!udoc) throw new UserNotFoundError(uid);
+        const timeZone = [this.user.timeZone, setting.SETTINGS_BY_KEY.timeZone?.value, moment.tz.guess()]
+            .find((tz) => tz && moment.tz.zone(tz));
+        const today = moment().tz(timeZone);
+        const start = today.clone().subtract(364, 'days').startOf('day');
+        start.subtract(start.day(), 'days');
+        this.response.body = {
+            days: await record.getContributions(domainId, uid, timeZone, start.toDate()),
+            start: start.format('YYYY-MM-DD'),
+            today: today.format('YYYY-MM-DD'),
+        };
+    }
+}
+
 class UserDeleteHandler extends Handler {
     async post({ password }) {
         await this.limitRate('user_delete', 3600, 5, '{{user}}');
@@ -663,6 +686,7 @@ export async function apply(ctx: Context) {
     ctx.Route('user_lostpass_with_code', '/lostpass/:code', UserLostPassWithCodeHandler);
     ctx.Route('user_delete', '/user/delete', UserDeleteHandler, PRIV.PRIV_USER_PROFILE);
     ctx.Route('user_detail', '/user/:uid', UserDetailHandler);
+    ctx.Route('user_activity', '/user/:uid/activity', UserActivityHandler);
     if (system.get('server.contestmode')) {
         ctx.Route('contest_mode', '/contestmode', ContestModeHandler, PRIV.PRIV_EDIT_SYSTEM);
     }

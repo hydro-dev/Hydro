@@ -127,6 +127,14 @@
               </li>
             {% endif %}
             {% for page in findSubModule('partials/user_detail/') %}{% include page %}{% endfor %}
+            {% if isSelfProfile or handler.user.hasPerm(perm.PERM_VIEW_RECORD) %}
+              <li class="section__tab-item">
+                <h1 class="section__tab-title">{{ _('Activity') }}</h1>
+                <div class="section__tab-main">
+                  <div id="contributions-calendar" data-uid="{{ udoc._id }}"></div>
+                </div>
+              </li>
+            {% endif %}
           </ul>
         </div>
       </div>
