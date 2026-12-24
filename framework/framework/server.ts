@@ -14,7 +14,7 @@ import Schema from 'schemastery';
 import { Shorty } from 'shorty.js';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
-    Counter, errorMessage, isClass, Logger, parseMemoryMB, unwrapAggregateError,
+    Counter, errorMessage, isClass, Logger, parseMemoryMB, randomstring, unwrapAggregateError,
 } from '@hydrooj/utils/lib/utils';
 import base from './base';
 import * as decorators from './decorators';
@@ -458,6 +458,7 @@ ${c.response.status} ${endTime - startTime}ms ${c.response.length}`);
                     minFileSize: 0,
                     maxFileSize: parseMemoryMB(this.config.upload) * 1024 * 1024,
                     keepExtensions: true,
+                    filename: (_name, ext) => `${randomstring(16)}${ext.toLowerCase().replace(/[^a-z0-9.].*$/s, '').replace(/\.+$/, '')}`,
                 },
             }));
             this.server.use(async (c, next) => {
