@@ -26,6 +26,7 @@ class ProblemImportHydroHandler extends Handler {
                 operator: keepUser ? null : this.user._id,
                 delSource: true,
                 hidden,
+                name: this.request.files.file.originalFilename,
             },
         ).catch((e) => MessageModel.send(1, this.user._id, `Import failed: ${e.message}\n${e.stack}`));
         let resolved = false;

@@ -78,6 +78,7 @@ interface ProblemImportOptions {
     operator?: number;
     delSource?: boolean;
     hidden?: boolean;
+    name?: string;
 }
 
 interface ProblemCreateOptions {
@@ -575,14 +576,14 @@ export class ProblemModel {
             options = {};
         }
         const {
-            preferredPrefix, progress, override = false, operator = 1,
+            preferredPrefix, progress, override = false, operator = 1, name = filepath,
         } = options;
         let delSource = options.delSource;
         let problems: string[];
         const ddoc = await DomainModel.get(domainId);
         if (!ddoc) throw new NotFoundError(domainId);
         try {
-            if (filepath.endsWith('.zip')) {
+            if (name.endsWith('.zip')) {
                 tmpdir = path.join(os.tmpdir(), 'hydro', `${Math.random()}.import`);
                 const zip = new ZipReader(Readable.toWeb(fs.createReadStream(filepath)));
                 let entries: Entry[];

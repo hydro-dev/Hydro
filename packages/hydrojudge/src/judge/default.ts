@@ -16,7 +16,7 @@ const judgeCase = (c: NormalizedCase) => async (ctx: Context, ctxSubtask: Contex
             ctx.execute.execute,
             {
                 stdin: state.input,
-                copyIn: { ...ctx.execute.copyIn, ...state.state },
+                copyIn: ctx.execute.copyIn,
                 filename: ctx.config.filename,
                 time: c.time,
                 memory: c.memory,
