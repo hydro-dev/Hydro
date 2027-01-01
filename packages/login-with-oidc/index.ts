@@ -12,6 +12,10 @@ const ProviderSchema = Schema.object({
     canRegister: Schema.boolean().default(true),
     scope: Schema.string().default('openid email profile'),
     proxy: Schema.string().description('Proxy URL (e.g. http://host:port, socks5://host:port)'),
+    emailTemplate: Schema.string().default('{email}')
+        .description('Email template, e.g. {email} or {sub}@{provider}.local; {a.b} = nested claim'),
+    requireClaims: Schema.dict(Schema.any()).default({ email_verified: true })
+        .description('Claims that must match (string comparison), e.g. {phone_verified: true}; set {} to disable the default email_verified check'),
 });
 
 export const Config = Schema.object({
@@ -116,13 +120,19 @@ export default class LoginWithOIDCService extends Service {
                     }
 
                     await TokenModel.del(s._id, TokenModel.TYPE_OAUTH);
-                    if (!userInfo?.email) throw new ForbiddenError("Couldn't retrieve email from OIDC provider.");
-                    if (userInfo.email_verified === false || userInfo.email_verified === 'false') {
-                        throw new ForbiddenError("You don't have a verified email.");
+                    const getClaim = (o: any, p: string) => String(
+                        p === 'provider' ? key : p.split('.').reduce((c: any, k: string) => (c ?? {})[k], o) ?? '',
+                    );
+                    for (const [p, v] of Object.entries(provider.requireClaims ?? {})) {
+                        if (getClaim(userInfo, p) !== String(v)) {
+                            throw new ForbiddenError(`Claim ${p} does not match the required value.`);
+                        }
                     }
+                    const email = provider.emailTemplate.replace(/\{(\w+(?:\.\w+)*)\}/g, (_, p: string) => getClaim(userInfo, p));
+                    if (!email.includes('@')) throw new ForbiddenError("Couldn't retrieve email from OIDC provider.");
                     return {
-                        _id: userInfo.sub || userInfo.email,
-                        email: userInfo.email,
+                        _id: userInfo.sub || email,
+                        email,
                         uname: [userInfo.preferred_username, userInfo.name].filter(Boolean),
                         avatar: userInfo.picture || '',
                         bio: '',
